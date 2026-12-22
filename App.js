@@ -1,11 +1,9 @@
 import React from 'react';
-import { StyleSheet, SafeAreaView, StatusBar, Platform } from 'react-native';
+import { StyleSheet, SafeAreaView, StatusBar, Platform, Linking } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 export default function App() {
-  // Apni hosted URL ya local asset yahan use kar sakte hain
-  // Sabse reliable: GitHub Pages ya Firebase Hosting URL
-  const APP_URL = 'https://YOUR_GITHUB_USERNAME.github.io/billveda-app/billveda.html';
+  const APP_URL = 'https://supportbillveda-spec.github.io/Billveda/?v=99';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -15,10 +13,12 @@ export default function App() {
         style={styles.webview}
         javaScriptEnabled={true}
         domStorageEnabled={true}
+        cacheEnabled={false}
         allowFileAccess={true}
         allowUniversalAccessFromFileURLs={true}
         mixedContentMode="always"
         setSupportMultipleWindows={false}
+        startInLoadingState={true}
         onShouldStartLoadWithRequest={(request) => {
           // WhatsApp / tel / mailto links ko bahar open karne ke liye
           if (
@@ -26,6 +26,7 @@ export default function App() {
             request.url.startsWith('tel:') ||
             request.url.startsWith('mailto:')
           ) {
+            Linking.openURL(request.url).catch(() => {});
             return false;
           }
           return true;
@@ -45,4 +46,3 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
-const APP_URL = 'https://<aapka-username>.github.io/<repo-name>/billveda.html';
