@@ -520,7 +520,10 @@
             printWidth: '80mm',
             language: 'English',
             darkMode: false,
-            invoicePrefix: 'BV-'
+            invoicePrefix: 'BV-',
+            defaultGst: 3,
+            loyaltyPct: 0,
+            loyaltyMin: 500
           },
           auth: { loggedIn: false, phone: '9079394754', plan: 'TRIAL' },
           items: [
@@ -1324,15 +1327,80 @@
 
       window.openSettingModal = function (k) {
         if (k === 'profile') {
-          window.openModal('1. Profile Settings', '<div class="space-y-3"><input id="s-bname" value="' + state.settings.businessName + '" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" /><button type="button" onclick="state.settings.businessName=document.getElementById(\'s-bname\').value; save(); window.closeModal(); window.showToast(\'Saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Profile</button></div>');
+          window.openModal('1. Profile Settings',
+            '<div class="space-y-3 text-xs">' +
+              '<div><label class="font-bold block mb-1">Business Name</label><input id="s-bname" value="' + state.settings.businessName + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<div><label class="font-bold block mb-1">Mobile Number</label><input id="s-bphone" value="' + state.settings.phone + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<div><label class="font-bold block mb-1">GSTIN</label><input id="s-bgst" value="' + (state.settings.gstin || '') + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<div><label class="font-bold block mb-1">Address</label><input id="s-baddr" value="' + (state.settings.address || '') + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<button type="button" onclick="state.settings.businessName=document.getElementById(\'s-bname\').value; state.settings.phone=document.getElementById(\'s-bphone\').value; state.settings.gstin=document.getElementById(\'s-bgst\').value; state.settings.address=document.getElementById(\'s-baddr\').value; save(); window.closeModal(); window.showToast(\'Profile Saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Save Profile</button>' +
+            '</div>');
+        } else if (k === 'billing') {
+          window.openModal('2. Billing Settings',
+            '<div class="space-y-3 text-xs">' +
+              '<div><label class="font-bold block mb-1">Invoice Prefix (e.g. BV-)</label><input id="s-prefix" value="' + (state.settings.invoicePrefix || 'BV-') + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<div><label class="font-bold block mb-1">Default GST Rate (%)</label><input id="s-defgst" type="number" value="' + (state.settings.defaultGst || 3) + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<button type="button" onclick="state.settings.invoicePrefix=document.getElementById(\'s-prefix\').value||\'BV-\'; state.settings.defaultGst=Number(document.getElementById(\'s-defgst\').value||0); save(); window.closeModal(); window.showToast(\'Billing settings saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Save Billing Settings</button>' +
+            '</div>');
         } else if (k === 'print') {
-          window.openModal('3. Print Settings', '<div class="space-y-2"><button type="button" onclick="state.settings.printWidth=\'58mm\'; save(); window.closeModal(); window.showToast(\'58mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">58mm Thermal</button><button type="button" onclick="state.settings.printWidth=\'80mm\'; save(); window.closeModal(); window.showToast(\'80mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">80mm Thermal</button><button type="button" onclick="state.settings.printWidth=\'210mm\'; save(); window.closeModal(); window.showToast(\'A4 set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">A4 Tax Invoice</button></div>');
+          window.openModal('3. Print Settings',
+            '<div class="space-y-2">' +
+              '<button type="button" onclick="state.settings.printWidth=\'58mm\'; save(); window.closeModal(); window.showToast(\'58mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">58mm Thermal</button>' +
+              '<button type="button" onclick="state.settings.printWidth=\'80mm\'; save(); window.closeModal(); window.showToast(\'80mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">80mm Thermal</button>' +
+              '<button type="button" onclick="state.settings.printWidth=\'210mm\'; save(); window.closeModal(); window.showToast(\'A4 set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">A4 Tax Invoice</button>' +
+            '</div>');
+        } else if (k === 'loyalty') {
+          window.openModal('4. Loyalty Discount Settings',
+            '<div class="space-y-3 text-xs">' +
+              '<div><label class="font-bold block mb-1">Default Discount (%)</label><input id="s-loy-pct" type="number" value="' + (state.settings.loyaltyPct || 0) + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<div><label class="font-bold block mb-1">Min Bill Amount for Discount (₹)</label><input id="s-loy-min" type="number" value="' + (state.settings.loyaltyMin || 500) + '" class="w-full border rounded-lg px-3 py-2 bg-transparent" /></div>' +
+              '<button type="button" onclick="state.settings.loyaltyPct=Number(document.getElementById(\'s-loy-pct\').value||0); state.settings.loyaltyMin=Number(document.getElementById(\'s-loy-min\').value||0); save(); window.closeModal(); window.showToast(\'Loyalty settings saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Save Discount Rule</button>' +
+            '</div>');
+        } else if (k === 'staff') {
+          var listHtml = (state.staff || []).map(function (st) {
+            return '<div class="flex justify-between items-center border-b py-1.5"><span><b>' + st.name + '</b> (' + st.role + ')</span><span class="text-slate-500">' + st.phone + '</span></div>';
+          }).join('');
+          window.openModal('5. Staff Settings',
+            '<div class="space-y-3 text-xs">' +
+              '<div class="max-h-32 overflow-y-auto">' + (listHtml || '<p class="text-slate-400">No staff added.</p>') + '</div>' +
+              '<input id="st-name" placeholder="Staff Name" class="w-full border rounded-lg px-3 py-2 bg-transparent" />' +
+              '<input id="st-phone" placeholder="Mobile Number" class="w-full border rounded-lg px-3 py-2 bg-transparent" />' +
+              '<button type="button" onclick="var n=document.getElementById(\'st-name\').value.trim(); var p=document.getElementById(\'st-phone\').value.trim(); if(!n) return window.showToast(\'Enter name\'); state.staff.push({id:uid(\'st\'),name:n,phone:p,role:\'Cashier\'}); save(); window.openSettingModal(\'staff\'); window.showToast(\'Staff added!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">+ Add Staff</button>' +
+            '</div>');
         } else if (k === 'language') {
-          window.openModal('6. Select Language', '<div class="space-y-2"><button type="button" onclick="state.settings.language=\'English\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">English</button><button type="button" onclick="state.settings.language=\'Hinglish\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hinglish</button><button type="button" onclick="state.settings.language=\'Hindi\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hindi (हिन्दी)</button></div>');
+          window.openModal('6. Select Language',
+            '<div class="space-y-2">' +
+              '<button type="button" onclick="state.settings.language=\'English\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">English</button>' +
+              '<button type="button" onclick="state.settings.language=\'Hinglish\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hinglish</button>' +
+              '<button type="button" onclick="state.settings.language=\'Hindi\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hindi (हिन्दी)</button>' +
+            '</div>');
+        } else if (k === 'setup') {
+          window.openModal('8. Start App Setup',
+            '<div class="space-y-2.5 text-xs">' +
+              '<p class="text-slate-600 dark:text-slate-300">Quick checklist to finish your store setup:</p>' +
+              '<button type="button" onclick="window.openSettingModal(\'profile\')" class="w-full border py-2 rounded-lg font-bold text-left px-3">1. Update Business Profile &amp; GSTIN &rarr;</button>' +
+              '<button type="button" onclick="window.openSettingModal(\'print\')" class="w-full border py-2 rounded-lg font-bold text-left px-3">2. Choose Receipt Size (58mm / 80mm / A4) &rarr;</button>' +
+              '<button type="button" onclick="window.closeModal(); window.openBulkUploadModal();" class="w-full bg-[#5E4AE3] text-white py-2 rounded-lg font-bold text-left px-3">3. Upload Stock via Excel / CSV &rarr;</button>' +
+            '</div>');
+        } else if (k === 'feedback') {
+          window.openModal('9. Send Feedback / Issue',
+            '<div class="space-y-3 text-xs">' +
+              '<p class="text-slate-600 dark:text-slate-300">Describe your issue or contact support on WhatsApp:</p>' +
+              '<a href="https://wa.me/91' + state.settings.phone + '?text=Hi%20BillVeda%20Support%2C%20I%20need%20help%20with%20v39.52" target="_blank" class="block w-full text-center bg-emerald-600 text-white py-2.5 rounded-xl font-bold">Message on WhatsApp</a>' +
+              '<button type="button" onclick="window.closeModal()" class="w-full border py-2 rounded-xl font-bold">Close</button>' +
+            '</div>');
+        } else if (k === 'uploadParties') {
+          window.openModal('11. Upload Parties',
+            '<div class="space-y-3 text-xs">' +
+              '<p class="text-slate-600 dark:text-slate-300">Add a new Customer or Supplier quickly:</p>' +
+              '<button type="button" onclick="window.closeModal(); window.openAddPartyModal();" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">+ Add Party Manually</button>' +
+            '</div>');
         } else if (k === 'deleteData') {
-          window.openModal('Delete Old Data', '<div class="space-y-2"><button type="button" onclick="window.exportBackupJSON()" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">Export JSON Backup</button><button type="button" onclick="state.sales=[]; save(); window.closeModal(); window.showToast(\'Bills cleared\');" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">Clear Old Sales</button></div>');
-        } else {
-          window.openModal('BillVeda Settings', '<p class="text-xs text-slate-500">Feature ready and configured for <b>' + state.settings.businessName + '</b>.</p>');
+          window.openModal('Delete Old Data',
+            '<div class="space-y-2">' +
+              '<button type="button" onclick="window.exportBackupJSON()" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">Export JSON Backup</button>' +
+              '<button type="button" onclick="state.sales=[]; save(); window.closeModal(); window.showToast(\'Bills cleared\');" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">Clear Old Sales</button>' +
+            '</div>');
         }
       };
 
