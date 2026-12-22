@@ -218,6 +218,15 @@
         </div>
       </div>
       <div class="flex-1 overflow-y-auto p-3 space-y-3">
+        <!-- Customer Details Box -->
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 space-y-2 text-xs">
+          <p class="font-bold text-[#5E4AE3]">Customer Details (Optional)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="cust-name" placeholder="Customer Name" class="border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 bg-transparent focus:outline-none" />
+            <input type="tel" id="cust-phone" maxlength="10" placeholder="Phone Number" class="border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 bg-transparent focus:outline-none" />
+          </div>
+          <input type="text" id="cust-addr" placeholder="Billing Address (Optional)" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1.5 bg-transparent focus:outline-none" />
+        </div>
         <!-- Professional Barcode Scanner Bar -->
         <div class="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-1.5 shadow-xs">
           <svg class="w-5 h-5 text-[#5E4AE3] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="14" y1="8" x2="14" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
@@ -662,7 +671,7 @@
           window.openModal('Admin Login',
             '<div class="space-y-3 text-xs">' +
               '<p class="text-slate-500">Enter Admin PIN to access control panel</p>' +
-              '<input id="adm-pin" type="password" maxlength="6" placeholder="Enter PIN (Default: 1234)" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm font-bold bg-transparent text-center tracking-widest" />' +
+              '<input id="adm-pin" type="password" maxlength="6" placeholder="Enter 6-digit Admin PIN" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm font-bold bg-transparent text-center tracking-widest" />' +
               '<button type="button" onclick="window.verifyAdminPin()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Login as Admin</button>' +
             '</div>');
         }
@@ -670,7 +679,7 @@
 
       window.verifyAdminPin = function () {
         var pin = (document.getElementById('adm-pin').value || '').trim();
-        if (pin !== '1234') return window.showToast('Invalid Admin PIN');
+        if (pin !== '356301') return window.showToast('Invalid Admin PIN');
         if (!Array.isArray(state.staff)) state.staff = [{ id: 'st1', name: 'Owner (Admin)', phone: state.settings.phone, role: 'Admin', canSell: true }];
         var staffCount = state.staff.filter(function (st) { return st.role !== 'Admin'; }).length;
         window.openModal('Admin Control Panel',
@@ -934,12 +943,30 @@
 
       window.saveCurrentSale = function () {
         if (!draftCart.length) return showToast('Add at least 1 item');
+        var cName = (document.getElementById('cust-name').value || '').trim();
+        var cPhone = (document.getElementById('cust-phone').value || '').trim();
+        var cAddr = (document.getElementById('cust-addr').value || '').trim();
+        var partyId = document.getElementById('sale-party-select').value || 'p1';
+
+        if (cName) {
+          var existingParty = state.parties.find(function (p) { return p.name.toLowerCase() === cName.toLowerCase(); });
+          if (!existingParty) {
+            var newP = { id: uid('p'), name: cName, type: 'Customer', phone: cPhone, address: cAddr, openingBalance: 0 };
+            state.parties.push(newP);
+            partyId = newP.id;
+          } else {
+            partyId = existingParty.id;
+            if (cPhone) existingParty.phone = cPhone;
+            if (cAddr) existingParty.address = cAddr;
+          }
+        }
+
         var t = cartTotals();
         var sale = {
           id: uid('s'),
           billNo: (state.settings.invoicePrefix || 'BV-') + (101 + state.sales.length),
           date: todayISO(),
-          partyId: document.getElementById('sale-party-select').value || 'p1',
+          partyId: partyId,
           payMode: draftPayMode,
           parcel: isParcel,
           items: draftCart.slice(),
@@ -953,10 +980,18 @@
         });
         state.sales.unshift(sale);
         draftCart = [];
+        if (document.getElementById('cust-name')) document.getElementById('cust-name').value = '';
+        if (document.getElementById('cust-phone')) document.getElementById('cust-phone').value = '';
+        if (document.getElementById('cust-addr')) document.getElementById('cust-addr').value = '';
         save();
-        showToast('Bill saved: ' + sale.billNo);
-        printSale(sale.id);
-        navTo('dashboard');
+
+        window.openModal('Bill Saved Successfully!',
+          '<div class="space-y-3 text-center text-xs">' +
+            '<p class="text-emerald-600 font-bold text-sm">Bill ' + sale.billNo + ' saved!</p>' +
+            '<p class="text-slate-500">Total Amount: <b>' + fmtINR(sale.grandTotal) + '</b></p>' +
+            '<button type="button" onclick="window.printSale(\'' + sale.id + '\')" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Print Receipt</button>' +
+            '<button type="button" onclick="window.closeModal(); navTo(\'dashboard\');" class="w-full border border-slate-300 dark:border-slate-600 py-2 rounded-xl font-bold">Done (Go to Dashboard)</button>' +
+          '</div>');
       };
 
       window.printSale = function (id) {
@@ -968,7 +1003,8 @@
           '<p style="margin:2px 0;font-size:10px;">' + state.settings.address + '</p>' +
           '<p style="margin:2px 0;font-size:10px;">Ph: ' + state.settings.phone + ' | GSTIN: ' + state.settings.gstin + '</p></div>' +
           '<p style="margin:2px 0;font-size:11px;"><b>Bill:</b> ' + s.billNo + ' &nbsp; <b>Date:</b> ' + s.date + '</p>' +
-          '<p style="margin:2px 0 6px;font-size:11px;"><b>Customer:</b> ' + p.name + ' (' + s.payMode + ')</p>' +
+          '<p style="margin:2px 0 6px;font-size:11px;"><b>Customer:</b> ' + p.name + (p.phone ? ' (' + p.phone + ')' : '') + ' | ' + s.payMode + '</p>' +
+          (p.address ? '<p style="margin:0 0 6px;font-size:10px;"><b>Address:</b> ' + p.address + '</p>' : '') +
           '<table style="width:100%;border-collapse:collapse;font-size:11px;">' +
           '<tr style="border-top:1px dashed #000;border-bottom:1px dashed #000;"><th align="left">Item</th><th>Qty</th><th align="right">Amt</th></tr>' +
           s.items.map(function (i) {
