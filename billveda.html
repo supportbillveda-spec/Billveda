@@ -1,0 +1,952 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BillVeda v39.52 — Mobile POS & GST Billing</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Excel (.xlsx / .xls) Bulk Stock Upload (falls back to built-in CSV parser if offline) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    try {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#f3f1ff',
+                100: '#e8e4ff',
+                500: '#6246EA',
+                600: '#5E4AE3',
+                700: '#4b36c9',
+                800: '#3d2ca3',
+              }
+            }
+          }
+        }
+      };
+    } catch (e) {}
+  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    <!-- ==================== SCREEN 6: STOCK / INVENTORY (MATCHES SCREENSHOT) ==================== -->
+    <section id="screen-inventory" class="hidden flex-1 flex flex-col overflow-hidden relative bg-[#F5F6FA] dark:bg-slate-900">
+      <header class="bg-[#5E4AE3] text-white px-3 py-2.5 flex items-center justify-between shrink-0 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-xl font-bold leading-none">&larr;</button>
+          <div class="min-w-0">
+            <h1 class="font-bold text-base leading-tight">Item List</h1>
+            <p id="inv-header-sub" class="text-[10px] text-white/80 truncate">v39.52 | 9079394754</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="toggleInvSearch()" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Search">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <button type="button" onclick="renderInventory(); showToast('Inventory synced');" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Sync">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <button type="button" onclick="openBulkUploadModal()" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Bulk Upload">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Sync Timestamp Bar -->
+      <div class="bg-white dark:bg-slate-800 px-3 py-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
+        <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="inv-sync-time">22/12/26 04:14:00 PM</span>
+      </div>
+
+      <!-- Optional Search Bar -->
+      <div id="inv-search-wrap" class="hidden px-3 py-2 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0">
+        <input type="text" id="inv-search-input" oninput="renderInventory()" placeholder="Search item name or barcode..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 focus:outline-none" />
+      </div>
+
+      <!-- Segmented Tabs: INVENTORY (count) | CATEGORIES -->
+      <div class="px-3 pt-2.5 bg-[#F5F6FA] dark:bg-slate-900 shrink-0">
+        <div class="grid grid-cols-2 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold tracking-wide">
+          <button type="button" id="inv-tab-items" onclick="setInvTab('items')" class="py-2.5 bg-[#5E4AE3] text-white transition">INVENTORY (0)</button>
+          <button type="button" id="inv-tab-cats" onclick="setInvTab('cats')" class="py-2.5 text-slate-700 dark:text-slate-200 transition">CATEGORIES</button>
+        </div>
+      </div>
+
+      <!-- Filter Dropdown -->
+      <div id="inv-filter-wrap" class="px-3 py-2 bg-[#F5F6FA] dark:bg-slate-900 shrink-0">
+        <select id="inv-filter-select" onchange="renderInventory()" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-200 focus:outline-none">
+          <option value="all">FILTER: All Items</option>
+          <option value="low">Low Stock (&le; 5)</option>
+          <option value="out">Out of Stock (= 0)</option>
+          <option value="fav">Favorites Only</option>
+        </select>
+      </div>
+
+      <!-- Item Cards / Categories List -->
+      <div id="inventory-body" class="flex-1 overflow-y-auto px-3 space-y-2.5 pb-28"></div>
+
+      <!-- Floating Bottom Action Bar (UPLOAD MENU | NEW ITEM) -->
+      <div class="absolute bottom-3 left-0 right-0 px-3 flex items-center justify-between gap-3 pointer-events-none z-20">
+        <button type="button" onclick="openBulkUploadModal()" class="pointer-events-auto bg-white dark:bg-slate-800 border-2 border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 rounded-full px-4 py-2 shadow-lg flex items-center gap-2 text-xs font-extrabold leading-tight active:scale-95 transition">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+          <span class="text-left">UPLOAD<br/>MENU</span>
+        </button>
+        <button type="button" onclick="openAddItemModal()" class="pointer-events-auto bg-[#5E4AE3] hover:bg-[#4b36c9] text-white rounded-full px-6 py-3.5 shadow-lg text-xs font-extrabold tracking-wider uppercase active:scale-95 transition">
+          NEW ITEM
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE-OUT SIDE DRAWER ==================== -->
+    <div id="drawer-overlay" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+    <aside id="side-drawer" class="fixed top-0 left-0 md:left-auto md:ml-[calc((100vw-440px)/2)] w-[290px] h-full bg-white dark:bg-slate-900 z-50 -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" style="max-width: 82vw;">
+      <div class="bg-[#5E4AE3] text-white p-4 pt-6 shrink-0">
+        <div class="flex items-start gap-3">
+          <div class="w-12 h-12 rounded-full bg-black border-2 border-amber-400 flex flex-col items-center justify-center shrink-0">
+            <span class="text-amber-300 font-extrabold text-base leading-none">BV</span>
+            <span class="text-[7px] text-amber-200 tracking-widest uppercase">PRO</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 id="drawer-biz-name" class="font-bold text-sm leading-tight uppercase truncate">Grace Imitation Jewellery</h2>
+            <p id="drawer-biz-phone" class="text-xs text-white/90 mt-0.5">9079394754</p>
+            <p onclick="handleSecretAdminTap()" class="text-[10px] text-white/80 mt-1 cursor-pointer select-none">v39.52 | <span id="drawer-plan-badge" class="font-bold text-amber-300">TRIAL</span></p>
+          </div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-sm font-medium">
+        <button type="button" onclick="navTo('dashboard')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">1. Dashboard</button>
+        <button type="button" onclick="openNewSale()" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">2. New Sale (POS)</button>
+        <button type="button" onclick="navTo('salelist')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">3. Sale List &amp; Returns</button>
+        <button type="button" onclick="navTo('party')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">4. Party Ledger</button>
+        <button type="button" onclick="navTo('inventory')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">5. Stock &amp; Inventory</button>
+        <button type="button" onclick="navTo('expenses')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">6. Expenses &amp; Cashbook</button>
+        <button type="button" onclick="navTo('reports')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">7. Reports (P&amp;L / GST)</button>
+        <button type="button" onclick="navTo('pro')" class="w-full px-4 py-3 text-left bg-amber-50/70 dark:bg-amber-900/20 font-bold text-amber-700 dark:text-amber-300">8. BillVeda Pro</button>
+        <button type="button" onclick="navTo('settings')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">9. Settings</button>
+        <button type="button" onclick="doLogout()" class="w-full px-4 py-3 text-left text-rose-600 font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/30">Logout</button>
+      </nav>
+    </aside>
+
+    <!-- ==================== SCREEN 1: DASHBOARD ==================== -->
+    <section id="screen-dashboard" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between gap-2 shrink-0 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="toggleDrawer(true)" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Menu">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="min-w-0" onclick="navTo('settings')">
+            <h1 id="header-biz-name" class="font-bold text-sm tracking-wide truncate uppercase cursor-pointer">Grace Imitation Jewellery</h1>
+            <p id="header-biz-sub" class="text-[10px] text-white/80 truncate">v39.52 | 9079394754</p>
+          </div>
+        </div>
+        <button type="button" onclick="navTo('settings')" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Settings">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </header>
+
+      <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 pb-28">
+        <div onclick="navTo('pro')" class="bg-gradient-to-r from-indigo-600 to-[#5E4AE3] text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs cursor-pointer shadow-sm">
+          <span class="font-semibold">👑 <span id="dash-plan-text">TRIAL Plan Active</span></span>
+          <span id="dash-valid-days" class="bg-white/20 px-2 py-0.5 rounded-full font-bold text-[10px]">30 days left</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="navTo('salelist')" class="bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total Sales</p>
+            <p id="dash-total-sales" class="text-base font-extrabold mt-0.5">₹ 0.00</p>
+          </button>
+          <button type="button" onclick="navTo('party')" class="bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">To Collect (Dr)</p>
+            <p id="dash-receivables" class="text-base font-extrabold text-emerald-600 mt-0.5">₹ 0.00</p>
+          </button>
+          <button type="button" onclick="navTo('reports'); setReportTab('pnl');" class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Net Profit / Loss</p>
+            <p id="dash-profit" class="text-sm font-extrabold text-sky-600 mt-0.5">₹ 0.00</p>
+          </button>
+          <button type="button" onclick="navTo('reports'); setReportTab('gst');" class="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Net GST Payable</p>
+            <p id="dash-gst" class="text-sm font-extrabold text-amber-600 mt-0.5">₹ 0.00</p>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="navTo('inventory')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-xs font-bold">Stock</button>
+          <button type="button" onclick="navTo('expenses')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-xs font-bold">Expenses</button>
+          <button type="button" onclick="navTo('pro')" class="bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl py-2.5 text-xs font-bold text-amber-700 dark:text-amber-300">Pro Plan</button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between px-1 mb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">Recent Sales</h3>
+            <button type="button" onclick="navTo('salelist')" class="text-[11px] font-bold text-[#5E4AE3]">View All</button>
+          </div>
+          <div id="dash-recent-sales" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Floating Sale Invoice Button -->
+      <div class="absolute bottom-16 left-0 right-0 flex justify-center gap-2.5 pointer-events-none">
+        <button type="button" onclick="openNewSale()" class="pointer-events-auto bg-[#5E4AE3] hover:bg-[#4b36c9] active:scale-95 text-white font-bold text-sm px-6 py-3 rounded-full shadow-lg">
+          + SALE INVOICE
+        </button>
+        <button type="button" onclick="openAddItemModal()" class="pointer-events-auto w-11 h-11 rounded-full bg-[#5E4AE3] text-white font-bold text-xl shadow-lg flex items-center justify-center" title="Add Stock Item">+</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: NEW SALE ==================== -->
+    <section id="screen-newsale" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">New Sale</h1>
+        </div>
+        <select id="sale-party-select" class="text-[11px] font-bold bg-white/15 border border-white/30 rounded-lg px-2 py-1 text-white max-w-[140px]"></select>
+      </header>
+      <div class="bg-white dark:bg-slate-800 px-3 py-2 flex items-center justify-between border-b border-slate-200 dark:border-slate-700 shrink-0">
+        <span class="text-[11px] font-bold text-slate-500">CGST + SGST</span>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="showToast('Bill put on Hold')" class="px-3 py-1 text-[11px] font-bold border border-slate-300 dark:border-slate-600 rounded-md">HOLD</button>
+          <button type="button" onclick="toggleParcel()" id="btn-parcel" class="px-3 py-1 text-[11px] font-bold border border-slate-300 dark:border-slate-600 rounded-md">Parcel</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 space-y-3">
+        <div class="flex gap-2">
+          <input type="text" id="barcode-input" oninput="matchBarcode(this.value)" placeholder="Barcode Scanner (e.g. 1000348)" class="flex-1 border-b-2 border-[#5E4AE3] bg-transparent py-1.5 text-sm font-medium focus:outline-none" />
+          <button type="button" onclick="matchBarcode('1000348')" class="bg-slate-200 dark:bg-slate-700 text-[11px] font-bold px-2.5 rounded-lg">Demo</button>
+        </div>
+        <button type="button" onclick="openSelectItems()" class="w-full bg-[#0A8A0A] text-white font-bold text-xs py-2.5 rounded-lg shadow-sm">+ ADD MORE ITEMS</button>
+        <div id="newsale-items-box" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[150px] p-2 divide-y divide-slate-100 dark:divide-slate-700"></div>
+        <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+          <div class="flex justify-between"><span>Taxable:</span><span id="newsale-taxable" class="font-semibold">₹ 0.00</span></div>
+          <div class="flex justify-between"><span>GST:</span><span id="newsale-gst" class="font-semibold">₹ 0.00</span></div>
+          <div class="flex justify-between text-sm font-extrabold border-t pt-1"><span>TOTAL:</span><span id="newsale-total">₹ 0.00</span></div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 p-3 space-y-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="flex gap-1.5">
+            <button type="button" onclick="setPayMode('Cash')" id="pay-Cash" class="px-3 py-1 rounded-full border border-[#5E4AE3] bg-[#5E4AE3] text-white font-bold text-[11px]">Cash</button>
+            <button type="button" onclick="setPayMode('Bank')" id="pay-Bank" class="px-3 py-1 rounded-full border border-[#5E4AE3] text-[#5E4AE3] font-bold text-[11px]">Bank</button>
+            <button type="button" onclick="setPayMode('Cheque')" id="pay-Cheque" class="px-3 py-1 rounded-full border border-[#5E4AE3] text-[#5E4AE3] font-bold text-[11px]">Cheque</button>
+          </div>
+          <input type="number" id="newsale-received" value="0" class="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-right bg-transparent" placeholder="Received" />
+        </div>
+        <button type="button" onclick="saveCurrentSale()" id="btn-save-sale" class="w-full bg-[#5E4AE3] text-white font-extrabold text-sm py-3 rounded-xl">SAVE &amp; PRINT (₹ 0.00)</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: SELECT ITEMS (SPLIT CATEGORY) ==================== -->
+    <section id="screen-selectitems" class="hidden flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-900">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openNewSale()" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Select Items</h1>
+        </div>
+        <button type="button" onclick="openAddItemModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Item</button>
+      </header>
+      <div class="flex-1 flex overflow-hidden">
+        <div id="category-sidebar" class="w-[105px] bg-[#ECEAFD] dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 overflow-y-auto p-1.5 space-y-1.5"></div>
+        <div id="select-items-list" class="flex-1 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-900 space-y-2"></div>
+      </div>
+      <div class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between shrink-0">
+        <span class="text-xs font-bold">Total: <span id="select-total-lbl">₹ 0.00</span></span>
+        <button type="button" onclick="openNewSale()" class="bg-[#5E4AE3] text-white text-xs font-bold px-6 py-2 rounded-lg">NEXT &rarr;</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: SALE LIST ==================== -->
+    <section id="screen-salelist" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Sale List &amp; Returns</h1>
+        </div>
+        <button type="button" onclick="openNewSale()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Sale</button>
+      </header>
+      <div id="salelist-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 5: PARTY LEDGER ==================== -->
+    <section id="screen-party" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="partyBack()" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 id="party-header-title" class="font-bold text-base">Party Ledger</h1>
+        </div>
+        <button type="button" onclick="openAddPartyModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Party</button>
+      </header>
+      <div id="party-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 6: STOCK / INVENTORY ==================== -->
+    <section id="screen-inventory" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Stock &amp; Inventory</h1>
+        </div>
+        <button type="button" onclick="openAddItemModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Item</button>
+      </header>
+      <div id="inventory-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 7: EXPENSES & CASHBOOK ==================== -->
+    <section id="screen-expenses" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Expenses &amp; Cashbook</h1>
+        </div>
+        <button type="button" onclick="openAddExpenseModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Expense</button>
+      </header>
+      <div id="expenses-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 8: REPORTS (P&L + GST AUDIT) ==================== -->
+    <section id="screen-reports" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Reports &amp; Audit</h1>
+        </div>
+        <button type="button" onclick="exportBackupJSON()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">Backup</button>
+      </header>
+      <div class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 p-2 flex gap-2 shrink-0">
+        <button type="button" onclick="setReportTab('pnl')" id="rep-tab-pnl" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5E4AE3] text-white">Profit &amp; Loss</button>
+        <button type="button" onclick="setReportTab('gst')" id="rep-tab-gst" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">GST Audit Summary</button>
+      </div>
+      <div id="reports-body" class="flex-1 overflow-y-auto p-3 space-y-3 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 9: BILLVEDA PRO ==================== -->
+    <section id="screen-pro" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+        <h1 class="font-bold text-base">BillVeda Pro</h1>
+      </header>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 pb-20">
+        <div class="bg-gradient-to-br from-[#5E4AE3] to-[#3d2ca3] text-white rounded-2xl p-4 shadow-md">
+          <p class="text-xs text-indigo-200 font-bold uppercase">Active Subscription</p>
+          <p id="pro-phone" class="text-lg font-extrabold mt-1">+91 9079394754</p>
+          <p class="text-xs mt-1">Plan: <b id="pro-plan" class="text-amber-300">TRIAL</b> • Valid: <b id="pro-valid">30 Days</b></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white dark:bg-slate-800 border-2 border-[#5E4AE3] rounded-2xl p-4 text-center">
+            <p class="text-[11px] font-bold text-[#5E4AE3]">MONTHLY</p>
+            <p class="text-2xl font-extrabold mt-1">₹199</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 border-2 border-amber-400 rounded-2xl p-4 text-center">
+            <p class="text-[11px] font-bold text-amber-600">YEARLY</p>
+            <p class="text-2xl font-extrabold mt-1">₹1,499</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 10: SETTINGS (EXACT 4-SECTION 11-ITEM LAYOUT) ==================== -->
+    <section id="screen-settings" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center gap-3 shrink-0 shadow-sm">
+        <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+        <div>
+          <h1 class="font-bold text-base leading-tight">BillVeda</h1>
+          <p class="text-[10px] text-white/80">BILLVEDA v39.52 | 49c4bfd8</p>
+        </div>
+      </header>
+      <div class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5 pb-24">
+        <!-- BUSINESS -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">BUSINESS</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('profile')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>1. Profile Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('billing')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>2. Billing Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('print')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>3. Print Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('loyalty')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>4. Loyalty Discount Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('staff')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>5. Staff Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+          </div>
+        </div>
+        <!-- APP -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">APP</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('language')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left">
+              <span>6. Select Language <small id="set-lang-lbl" class="block text-[11px] text-slate-400">English</small></span><span class="text-slate-400">&rsaquo;</span>
+            </button>
+            <button type="button" onclick="toggleDarkMode()" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left">
+              <span>7. Dark Mode <small id="set-dark-lbl" class="block text-[11px] text-slate-400">Light</small></span><span class="text-slate-400">&rsaquo;</span>
+            </button>
+            <button type="button" onclick="openSettingModal('setup')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>8. Start App Setup</span><span class="text-slate-400">&rsaquo;</span></button>
+          </div>
+        </div>
+        <!-- HELP -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">HELP</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('feedback')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>9. Send Feedback / Issue</span><span class="text-slate-400">&#8599;</span></button>
+          </div>
+        </div>
+        <!-- DATA -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">DATA</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('uploadItems')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>10. Bulk Upload Menu/Inventory</span><span class="text-slate-400">&#8599;</span></button>
+            <button type="button" onclick="openSettingModal('uploadParties')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>11. Upload Parties</span><span class="text-slate-400">&#8599;</span></button>
+          </div>
+        </div>
+        <div class="text-center pt-2">
+          <button type="button" onclick="openSettingModal('deleteData')" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-4 py-2">Delete Old Data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav id="bottom-nav" class="hidden shrink-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-2 py-1.5 flex items-center justify-around z-30">
+      <button type="button" onclick="navTo('dashboard')" data-bnav="dashboard" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[#5E4AE3]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span class="text-[10px] font-bold">Home</span>
+      </button>
+      <button type="button" onclick="navTo('salelist')" data-bnav="salelist" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        <span class="text-[10px] font-semibold">Bills</span>
+      </button>
+      <button type="button" onclick="navTo('party')" data-bnav="party" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span class="text-[10px] font-semibold">Party</span>
+      </button>
+      <button type="button" onclick="navTo('reports')" data-bnav="reports" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span class="text-[10px] font-semibold">Reports</span>
+      </button>
+      <button type="button" onclick="navTo('settings')" data-bnav="settings" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span class="text-[10px] font-semibold">Settings</span>
+      </button>
+    </nav>
+
+    <!-- Generic Modal -->
+    <div id="modal-root" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-black/60">
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-[400px] max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <h3 id="modal-title" class="font-bold text-sm">Modal</h3>
+          <button type="button" onclick="closeModal()" class="p-1 text-slate-500 font-bold text-lg">&times;</button>
+        </div>
+        <div id="modal-body" class="p-4 overflow-y-auto flex-1 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- Print Container -->
+    <div id="receipt-print-area" class="hidden"></div>
+  </div>
+
+  <!-- Single Clean Offline-Safe Script Block -->
+  <script>
+    (function () {
+      var STORAGE_KEY = 'billveda_v3952_clean';
+      var memStore = {};
+
+      window.safeStorage = {
+        getItem: function (k) {
+          try { if (window.localStorage) return window.localStorage.getItem(k); } catch (e) {}
+          return memStore[k] || null;
+        },
+        setItem: function (k, v) {
+          memStore[k] = String(v);
+          try { if (window.localStorage) window.localStorage.setItem(k, String(v)); } catch (e) {}
+        }
+      };
+
+      function todayISO() { return new Date().toISOString().split('T')[0]; }
+      function fmtINR(n) { return '₹ ' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function uid(p) { return (p || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5); }
+
+      function defaultState() {
+        return {
+          settings: {
+            businessName: 'Grace Imitation Jewellery',
+            phone: '9079394754',
+            gstin: '08AABCG1234F1Z5',
+            address: 'Main Sarafa Market, Jodhpur, Rajasthan',
+            printWidth: '80mm',
+            language: 'English',
+            darkMode: false,
+            invoicePrefix: 'BV-'
+          },
+          auth: { loggedIn: false, phone: '9079394754', plan: 'TRIAL' },
+          items: [
+            { id: 'i1', barcode: '1000348', name: 'Kundan Bridal Necklace Set', category: 'Necklaces', hsn: '7117', gstRate: 3, purchasePrice: 950, salePrice: 1499, qty: 18 },
+            { id: 'i2', barcode: '1000349', name: 'Gold Plated Jhumka Earrings', category: 'Earrings', hsn: '7117', gstRate: 3, purchasePrice: 220, salePrice: 399, qty: 12 },
+            { id: 'i3', barcode: '1000350', name: 'American Diamond Bangles', category: 'Bangles', hsn: '7117', gstRate: 12, purchasePrice: 480, salePrice: 799, qty: 25 },
+            { id: 'i4', barcode: '1000351', name: 'Antique Bridal Payal', category: 'Anklets', hsn: '7117', gstRate: 3, purchasePrice: 310, salePrice: 550, qty: 10 }
+          ],
+          parties: [
+            { id: 'p1', name: 'Walk-in Customer', type: 'Customer', phone: '', openingBalance: 0 },
+            { id: 'p2', name: 'Ananya Boutique', type: 'Customer', phone: '9829011223', openingBalance: 1500 },
+            { id: 'p3', name: 'Jaipur Gems Wholesale', type: 'Supplier', phone: '9414055667', openingBalance: 8000 }
+          ],
+          sales: [
+            { id: 's1', billNo: 'BV-101', date: todayISO(), partyId: 'p2', payMode: 'Cash', items: [{ itemId: 'i1', name: 'Kundan Bridal Necklace Set', qty: 2, rate: 1499, gstRate: 3 }], taxableValue: 2998, gstAmount: 89.94, grandTotal: 3087.94 }
+          ],
+          purchases: [
+            { id: 'pu1', billNo: 'JGW-401', date: todayISO(), partyId: 'p3', taxableValue: 9500, gstAmount: 285, grandTotal: 9785 }
+          ],
+          expenses: [
+            { id: 'ex1', date: todayISO(), category: 'Rent', amount: 8000, note: 'Shop Rent' },
+            { id: 'ex2', date: todayISO(), category: 'Electricity', amount: 1200, note: 'Monthly Bill' }
+          ],
+          staff: [
+            { id: 'st1', name: 'Owner (Admin)', phone: '9079394754', role: 'Admin' }
+          ]
+        };
+      }
+
+      var state = defaultState();
+      try {
+        var saved = window.safeStorage.getItem(STORAGE_KEY);
+        if (saved) state = JSON.parse(saved);
+      } catch (e) {}
+
+      var draftCart = [];
+      var draftPayMode = 'Cash';
+      var selectedCat = 'All';
+      var selectedPartyId = null;
+      var currentRepTab = 'pnl';
+      var secretTaps = 0;
+      var currentInvTab = 'items';
+      var parsedBulkRows = [];
+
+      function save() {
+        try { window.safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        applyMeta();
+      }
+
+      function applyMeta() {
+        try {
+          document.documentElement.classList.toggle('dark', !!state.settings.darkMode);
+          document.documentElement.style.setProperty('--print-width', state.settings.printWidth || '80mm');
+          document.getElementById('header-biz-name').textContent = state.settings.businessName;
+          document.getElementById('drawer-biz-name').textContent = state.settings.businessName;
+          document.getElementById('drawer-biz-phone').textContent = state.settings.phone;
+          document.getElementById('header-biz-sub').textContent = 'v39.52 | ' + state.auth.phone;
+          var invSub = document.getElementById('inv-header-sub');
+          if (invSub) invSub.textContent = 'v39.52 | ' + state.auth.phone;
+          document.getElementById('pro-phone').textContent = '+91 ' + state.auth.phone;
+      window.toggleInvSearch = function () {
+        var w = document.getElementById('inv-search-wrap');
+        w.classList.toggle('hidden');
+        if (!w.classList.contains('hidden')) {
+          document.getElementById('inv-search-input').focus();
+        }
+      };
+
+      window.setInvTab = function (tab) {
+        currentInvTab = tab;
+        var bi = document.getElementById('inv-tab-items');
+        var bc = document.getElementById('inv-tab-cats');
+        var fw = document.getElementById('inv-filter-wrap');
+        if (tab === 'items') {
+          bi.className = 'py-2.5 bg-[#5E4AE3] text-white transition';
+          bc.className = 'py-2.5 text-slate-700 dark:text-slate-200 transition';
+          fw.classList.remove('hidden');
+        } else {
+          bc.className = 'py-2.5 bg-[#5E4AE3] text-white transition';
+          bi.className = 'py-2.5 text-slate-700 dark:text-slate-200 transition';
+          fw.classList.add('hidden');
+        }
+        renderInventory();
+      };
+
+      window.toggleItemFav = function (id) {
+        var it = state.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        it.fav = !it.fav;
+        save();
+        renderInventory();
+      };
+
+      window.openAdjustStockModal = function (id) {
+        var it = state.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        window.openModal('Adjust Stock — ' + it.name,
+          '<div class="space-y-3">' +
+          '<p class="text-xs text-slate-500">Current Stock: <b>' + it.qty + '</b> | Barcode: ' + (it.barcode || '-') + '</p>' +
+          '<select id="adj-type" class="w-full border rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-900"><option value="add">Add Stock (+)</option><option value="sub">Reduce Stock (-)</option><option value="set">Set Exact Stock (=)</option></select>' +
+          '<input id="adj-qty" type="number" value="1" min="0" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" placeholder="Quantity" />' +
+          '<button type="button" onclick="window.applyStockAdjust(\'' + it.id + '\')" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Update Stock</button></div>');
+      };
+
+      window.applyStockAdjust = function (id) {
+        var it = state.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        var mode = document.getElementById('adj-type').value;
+        var qty = Number(document.getElementById('adj-qty').value || 0);
+        if (mode === 'add') it.qty = Number(it.qty || 0) + qty;
+        else if (mode === 'sub') it.qty = Math.max(0, Number(it.qty || 0) - qty);
+        else it.qty = Math.max(0, qty);
+        save(); window.closeModal(); window.showToast('Stock updated!'); renderInventory();
+      };
+
+      function renderInventory() {
+        var tabItems = document.getElementById('inv-tab-items');
+        if (tabItems) tabItems.textContent = 'INVENTORY (' + state.items.length + ')';
+        var syncEl = document.getElementById('inv-sync-time');
+        if (syncEl) syncEl.textContent = new Date().toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+
+        var body = document.getElementById('inventory-body');
+        if (currentInvTab === 'cats') {
+          var map = {};
+          state.items.forEach(function (i) {
+            var c = i.category || 'General';
+            if (!map[c]) map[c] = { count: 0, stock: 0 };
+            map[c].count++;
+            map[c].stock += Number(i.qty || 0);
+          });
+          body.innerHTML = Object.keys(map).map(function (c) {
+            return '<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 flex justify-between items-center">' +
+              '<div><p class="text-sm font-bold">' + c + '</p><p class="text-[11px] text-slate-500">' + map[c].count + ' items</p></div>' +
+              '<span class="text-xs font-extrabold text-[#5E4AE3] bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1 rounded-full">Stock: ' + map[c].stock + '</span></div>';
+          }).join('') || '<p class="text-xs text-slate-400 text-center py-8">No categories yet.</p>';
+          return;
+        }
+
+        var filter = (document.getElementById('inv-filter-select') || {}).value || 'all';
+        var q = ((document.getElementById('inv-search-input') || {}).value || '').toLowerCase().trim();
+        var filtered = state.items.filter(function (i) {
+          if (filter === 'low' && Number(i.qty) > 5) return false;
+          if (filter === 'out' && Number(i.qty) !== 0) return false;
+          if (filter === 'fav' && !i.fav) return false;
+          if (q && (i.name || '').toLowerCase().indexOf(q) === -1 && String(i.barcode || '').toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        body.innerHTML = filtered.map(function (i) {
+          var stockNum = Number(i.qty || 0);
+          var stockColor = stockNum <= 0 ? 'text-rose-600' : (stockNum <= 5 ? 'text-amber-600' : 'text-emerald-600');
+          return '<div class="bg-white dark:bg-slate-800 border border-slate-300/80 dark:border-slate-700 rounded-xl overflow-hidden flex shadow-xs">' +
+            '<div class="w-20 bg-[#ECEAFD] dark:bg-slate-700/60 flex items-center justify-center shrink-0 border-r border-slate-200 dark:border-slate-700">' +
+              '<svg class="w-10 h-10 text-slate-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>' +
+            '</div>' +
+            '<div class="flex-1 p-2.5 min-w-0 flex flex-col justify-between">' +
+              '<div>' +
+                '<p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">' + i.name + '</p>' +
+                '<p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Barcode: ' + (i.barcode || '-') + '</p>' +
+                '<p class="text-xs font-bold text-blue-600 dark:text-blue-400 mt-0.5">₹ ' + i.salePrice + '</p>' +
+                '<p class="text-[11px] font-semibold ' + stockColor + '">Current Stock: ' + stockNum + '</p>' +
+              '</div>' +
+              '<div class="flex items-center justify-between mt-2">' +
+                '<button type="button" onclick="window.openAdjustStockModal(\'' + i.id + '\')" class="border border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 rounded px-2.5 py-0.5 text-[11px] font-bold hover:bg-indigo-50">Adjust Stock</button>' +
+                '<div class="flex items-center gap-2">' +
+                  '<button type="button" onclick="window.toggleItemFav(\'' + i.id + '\')" class="p-1" aria-label="Favorite">' +
+                    (i.fav
+                      ? '<svg class="w-4 h-4 text-amber-400 fill-amber-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+                      : '<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>') +
+                  '</button>' +
+                  '<span class="text-emerald-600" title="Active"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') || '<p class="text-xs text-slate-400 text-center py-8">No matching items found.</p>';
+      }
+
+      // ===== BULK STOCK UPLOAD (EXCEL .xlsx/.xls & .csv) =====
+      window.openBulkUploadModal = function () {
+        parsedBulkRows = [];
+        window.openModal('Bulk Stock Upload (Excel / CSV)',
+          '<div class="space-y-3 text-xs">' +
+            '<p class="text-slate-600 dark:text-slate-300">Upload <b>.xlsx</b>, <b>.xls</b>, or <b>.csv</b> file with columns: <br/><span class="text-[11px] font-mono bg-slate-100 dark:bg-slate-900 px-1.5 py-0.5 rounded">Barcode,Name,Category,SalePrice,PurchasePrice,GST,Stock</span></p>' +
+            '<button type="button" onclick="window.downloadBulkTemplate()" class="w-full border border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 font-bold py-2 rounded-xl">Download Sample Template (.xlsx / .csv)</button>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold mb-1">Import Mode</label>' +
+              '<select id="bulk-import-mode" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-2 bg-white dark:bg-slate-900 font-semibold">' +
+                '<option value="merge">Merge / Update Stock by Barcode</option>' +
+                '<option value="add">Add All as New Items</option>' +
+              '</select>' +
+            '</div>' +
+            '<label class="block w-full text-center bg-indigo-50 dark:bg-slate-700 border-2 border-dashed border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 font-bold py-4 rounded-xl cursor-pointer">' +
+              'Choose Excel (.xlsx / .xls) or CSV File' +
+              '<input type="file" accept=".xlsx,.xls,.csv" onchange="window.handleBulkFile(event)" class="hidden" />' +
+            '</label>' +
+            '<div id="bulk-preview-box" class="hidden space-y-2"></div>' +
+            '<button type="button" id="bulk-import-btn" onclick="window.confirmBulkImport()" class="hidden w-full bg-[#5E4AE3] text-white font-extrabold py-2.5 rounded-xl">Import to Inventory</button>' +
+          '</div>');
+      };
+
+      window.downloadBulkTemplate = function () {
+        var rows = [
+          ['Barcode', 'Name', 'Category', 'SalePrice', 'PurchasePrice', 'GST', 'Stock'],
+          ['10000008', 'Aad', 'Necklaces', 1100, 750, 3, 5],
+          ['10000009', 'Bridal Jhumka', 'Earrings', 450, 260, 3, 12]
+        ];
+        if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+          var wb = window.XLSX.utils.book_new();
+          var ws = window.XLSX.utils.aoa_to_sheet(rows);
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Stock');
+          window.XLSX.writeFile(wb, 'BillVeda_Stock_Template.xlsx');
+          window.showToast('Sample .xlsx template downloaded!');
+        } else {
+          var csv = rows.map(function (r) { return r.join(','); }).join('\n');
+          window.downloadBlob(csv, 'BillVeda_Stock_Template.csv', 'text/csv');
+          window.showToast('Sample .csv template downloaded!');
+        }
+      };
+
+      function normalizeBulkRows(rawObjects) {
+        return rawObjects.map(function (row) {
+          var get = function (keys) {
+            for (var k = 0; k < keys.length; k++) {
+              for (var rk in row) {
+                if (rk.toLowerCase().replace(/\s+/g, '') === keys[k]) return row[rk];
+              }
+            }
+            return '';
+          };
+          var name = String(get(['name', 'itemname', 'item', 'product']) || '').trim();
+          if (!name) return null;
+          return {
+            barcode: String(get(['barcode', 'code', 'sku']) || '').trim(),
+            name: name,
+            category: String(get(['category', 'cat']) || 'General').trim(),
+            salePrice: Number(get(['saleprice', 'price', 'rate', 'mrp']) || 0),
+            purchasePrice: Number(get(['purchaseprice', 'cost', 'buyprice']) || 0),
+            gstRate: Number(get(['gst', 'gstrate', 'tax']) || 3),
+            qty: Number(get(['stock', 'qty', 'quantity', 'currentstock']) || 0)
+          };
+        }).filter(Boolean);
+      }
+
+      window.handleBulkFile = function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var ext = (file.name.split('.').pop() || '').toLowerCase();
+        var reader = new FileReader();
+
+        if ((ext === 'xlsx' || ext === 'xls') && window.XLSX) {
+          reader.onload = function (ev) {
+            try {
+              var wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+              var ws = wb.Sheets[wb.SheetNames[0]];
+              var json = window.XLSX.utils.sheet_to_json(ws, { defval: '' });
+              parsedBulkRows = normalizeBulkRows(json);
+              showBulkPreview();
+            } catch (err) {
+              window.showToast('Excel parse error: ' + err.message);
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        } else {
+          reader.onload = function (ev) {
+            try {
+              var lines = String(ev.target.result || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+              if (lines.length < 2) return window.showToast('File has no data rows');
+              var headers = lines[0].split(',').map(function (h) { return h.trim().replace(/^"|"$/g, ''); });
+              var objs = lines.slice(1).map(function (line) {
+                var cols = line.split(',').map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
+                var o = {};
+                headers.forEach(function (h, idx) { o[h] = cols[idx] || ''; });
+                return o;
+              });
+              parsedBulkRows = normalizeBulkRows(objs);
+              showBulkPreview();
+            } catch (err) {
+              window.showToast('CSV parse error: ' + err.message);
+            }
+          };
+          reader.readAsText(file);
+        }
+      };
+
+      function showBulkPreview() {
+        var box = document.getElementById('bulk-preview-box');
+        var btn = document.getElementById('bulk-import-btn');
+        if (!parsedBulkRows.length) {
+          window.showToast('No valid rows found');
+          box.classList.add('hidden');
+          btn.classList.add('hidden');
+          return;
+        }
+        var sample = parsedBulkRows.slice(0, 5);
+        var html = '<p class="font-bold text-emerald-600">Parsed ' + parsedBulkRows.length + ' items (showing first ' + sample.length + '):</p>';
+        html += '<div class="border border-slate-200 dark:border-slate-700 rounded-lg divide-y divide-slate-100 dark:divide-slate-700 max-h-40 overflow-y-auto">';
+        sample.forEach(function (r) {
+          html += '<div class="px-2.5 py-1.5 flex justify-between"><span><b>' + r.name + '</b> (' + (r.barcode || 'no barcode') + ')</span><span>₹' + r.salePrice + ' | Qty: ' + r.qty + '</span></div>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+        box.classList.remove('hidden');
+        btn.classList.remove('hidden');
+      }
+
+      window.confirmBulkImport = function () {
+        if (!parsedBulkRows.length) return;
+        var mode = document.getElementById('bulk-import-mode').value;
+        var added = 0, updated = 0;
+        parsedBulkRows.forEach(function (r) {
+          var existing = (mode === 'merge' && r.barcode)
+            ? state.items.find(function (x) { return String(x.barcode) === String(r.barcode); })
+            : null;
+          if (existing) {
+            existing.name = r.name || existing.name;
+            existing.category = r.category || existing.category;
+            if (r.salePrice > 0) existing.salePrice = r.salePrice;
+            if (r.purchasePrice > 0) existing.purchasePrice = r.purchasePrice;
+            existing.gstRate = r.gstRate;
+            existing.qty = r.qty;
+            updated++;
+          } else {
+            state.items.unshift({
+              id: uid('i'),
+              barcode: r.barcode || String(Math.floor(10000000 + Math.random() * 9000000)),
+              name: r.name,
+              category: r.category || 'General',
+              hsn: '7117',
+              gstRate: r.gstRate,
+              purchasePrice: r.purchasePrice,
+              salePrice: r.salePrice,
+              qty: r.qty,
+              fav: false
+            });
+            added++;
+          }
+        });
+        save();
+        parsedBulkRows = [];
+        window.closeModal();
+        renderInventory();
+        window.showToast('Imported! Added: ' + added + ', Updated: ' + updated);
+      };
+
+      function renderExpenses() {
+        document.getElementById('expenses-body').innerHTML = state.expenses.map(function (e) {
+          return '<div class="bg-white dark:bg-slate-800 border rounded-xl p-3 flex justify-between items-center">' +
+            '<div><p class="text-xs font-bold">' + e.category + '</p><p class="text-[10px] text-slate-500">' + e.date + ' • ' + (e.note || '') + '</p></div>' +
+            '<p class="text-sm font-extrabold text-rose-600">' + fmtINR(e.amount) + '</p></div>';
+        }).join('');
+      }
+
+      window.setReportTab = function (t) {
+        currentRepTab = t;
+        document.getElementById('rep-tab-pnl').className = t === 'pnl' ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5E4AE3] text-white' : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+        document.getElementById('rep-tab-gst').className = t === 'gst' ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5E4AE3] text-white' : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+        renderReports();
+      };
+
+      function renderReports() {
+        var m = calcMetrics();
+        if (currentRepTab === 'pnl') {
+          document.getElementById('reports-body').innerHTML =
+            '<div class="bg-white dark:bg-slate-800 border rounded-2xl p-4 space-y-2.5 text-sm">' +
+            '<h3 class="font-bold border-b pb-2">Profit &amp; Loss Statement</h3>' +
+            '<div class="flex justify-between"><span>Sales (Taxable)</span><b>' + fmtINR(m.salesTax) + '</b></div>' +
+            '<div class="flex justify-between"><span>Purchases (Taxable)</span><b>' + fmtINR(m.purTax) + '</b></div>' +
+            '<div class="flex justify-between text-rose-600"><span>Expenses</span><b>- ' + fmtINR(m.exp) + '</b></div>' +
+            '<div class="flex justify-between text-base font-extrabold border-t pt-2 ' + (m.profit >= 0 ? 'text-emerald-600' : 'text-rose-600') + '"><span>Net Profit / Loss</span><span>' + fmtINR(m.profit) + '</span></div></div>';
+        } else {
+          document.getElementById('reports-body').innerHTML =
+            '<div class="bg-white dark:bg-slate-800 border rounded-2xl p-4 space-y-2.5 text-sm">' +
+            '<h3 class="font-bold border-b pb-2">GST Audit Summary</h3>' +
+            '<div class="flex justify-between"><span>Output GST (Sales)</span><b>' + fmtINR(m.outGst) + '</b></div>' +
+            '<div class="flex justify-between text-blue-600"><span>Input GST Credit (Purchases)</span><b>' + fmtINR(m.inGst) + '</b></div>' +
+            '<div class="flex justify-between text-base font-extrabold border-t pt-2 text-amber-600"><span>Net GST Payable</span><span>' + fmtINR(m.netGst) + '</span></div></div>';
+        }
+      }
+
+      // Modals (NO <form> tags)
+      window.openModal = function (title, html) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = html;
+        var r = document.getElementById('modal-root');
+        r.classList.remove('hidden'); r.classList.add('flex');
+      };
+      window.closeModal = function () {
+        var r = document.getElementById('modal-root');
+        r.classList.add('hidden'); r.classList.remove('flex');
+      };
+
+      window.openAddItemModal = function () {
+        window.openModal('Add Stock Item',
+          '<div class="space-y-3"><input id="m-item-name" placeholder="Item Name" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<input id="m-item-price" type="number" placeholder="Sale Price (₹)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<input id="m-item-qty" type="number" value="10" placeholder="Qty" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<button type="button" onclick="window.saveNewItem()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Item</button></div>');
+      };
+      window.saveNewItem = function () {
+        var n = document.getElementById('m-item-name').value.trim();
+        if (!n) return window.showToast('Enter item name');
+        state.items.unshift({ id: uid('i'), barcode: String(Math.floor(1000400 + Math.random() * 500)), name: n, category: 'General', hsn: '7117', gstRate: 18, purchasePrice: 0, salePrice: Number(document.getElementById('m-item-price').value || 0), qty: Number(document.getElementById('m-item-qty').value || 0) });
+        save(); window.closeModal(); window.showToast('Item added!'); renderInventory();
+      };
+
+      window.openAddPartyModal = function () {
+        window.openModal('Add Party',
+          '<div class="space-y-3"><input id="m-pty-name" placeholder="Party Name" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<select id="m-pty-type" class="w-full border rounded-lg px-2 py-2 text-xs bg-white dark:bg-slate-900"><option>Customer</option><option>Supplier</option></select>' +
+          '<input id="m-pty-bal" type="number" value="0" placeholder="Opening Balance (₹)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<button type="button" onclick="window.saveNewParty()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Party</button></div>');
+      };
+      window.saveNewParty = function () {
+        var n = document.getElementById('m-pty-name').value.trim();
+        if (!n) return window.showToast('Enter party name');
+        state.parties.unshift({ id: uid('p'), name: n, type: document.getElementById('m-pty-type').value, phone: '', openingBalance: Number(document.getElementById('m-pty-bal').value || 0) });
+        save(); window.closeModal(); window.showToast('Party added!'); renderParties();
+      };
+
+      window.openAddExpenseModal = function () {
+        window.openModal('Add Expense',
+          '<div class="space-y-3"><input id="m-exp-cat" placeholder="Category (e.g. Rent)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<input id="m-exp-amt" type="number" placeholder="Amount (₹)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<button type="button" onclick="window.saveNewExpense()" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">Save Expense</button></div>');
+      };
+      window.saveNewExpense = function () {
+        var c = document.getElementById('m-exp-cat').value.trim() || 'Misc';
+        var a = Number(document.getElementById('m-exp-amt').value || 0);
+        state.expenses.unshift({ id: uid('ex'), date: todayISO(), category: c, amount: a, note: '' });
+        save(); window.closeModal(); window.showToast('Expense added!'); renderExpenses();
+      };
+
+      window.toggleDarkMode = function () { state.settings.darkMode = !state.settings.darkMode; save(); window.showToast('Theme updated'); };
+
+      window.openSettingModal = function (k) {
+        if (k === 'profile') {
+          window.openModal('1. Profile Settings', '<div class="space-y-3"><input id="s-bname" value="' + state.settings.businessName + '" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" /><button type="button" onclick="state.settings.businessName=document.getElementById(\'s-bname\').value; save(); window.closeModal(); window.showToast(\'Saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Profile</button></div>');
+        } else if (k === 'print') {
+          window.openModal('3. Print Settings', '<div class="space-y-2"><button type="button" onclick="state.settings.printWidth=\'58mm\'; save(); window.closeModal(); window.showToast(\'58mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">58mm Thermal</button><button type="button" onclick="state.settings.printWidth=\'80mm\'; save(); window.closeModal(); window.showToast(\'80mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">80mm Thermal</button><button type="button" onclick="state.settings.printWidth=\'210mm\'; save(); window.closeModal(); window.showToast(\'A4 set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">A4 Tax Invoice</button></div>');
+        } else if (k === 'language') {
+          window.openModal('6. Select Language', '<div class="space-y-2"><button type="button" onclick="state.settings.language=\'English\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">English</button><button type="button" onclick="state.settings.language=\'Hinglish\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hinglish</button><button type="button" onclick="state.settings.language=\'Hindi\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hindi (हिन्दी)</button></div>');
+        } else if (k === 'deleteData') {
+          window.openModal('Delete Old Data', '<div class="space-y-2"><button type="button" onclick="window.exportBackupJSON()" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">Export JSON Backup</button><button type="button" onclick="state.sales=[]; save(); window.closeModal(); window.showToast(\'Bills cleared\');" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">Clear Old Sales</button></div>');
+        } else {
+          window.openModal('BillVeda Settings', '<p class="text-xs text-slate-500">Feature ready and configured for <b>' + state.settings.businessName + '</b>.</p>');
+        }
+      };
+
+      window.downloadBlob = function (content, name, type) {
+        try {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([content], { type: type }));
+          a.download = name; a.click();
+        } catch (e) { window.showToast('Download ready'); }
+      };
+      window.exportBackupJSON = function () {
+        window.downloadBlob(JSON.stringify(state, null, 2), 'BillVeda_Backup_' + todayISO() + '.json', 'application/json');
+        window.showToast('Backup exported!');
+      };
+
+      // Boot
+      if (state.auth && state.auth.loggedIn) {
+        document.getElementById('screen-login').classList.add('hidden');
+        document.getElementById('screen-dashboard').classList.remove('hidden');
+        document.getElementById('bottom-nav').classList.remove('hidden');
+        renderDashboard();
+      }
+      applyMeta();
+    })();
+  </script>
+</body>
+</html>
+```
