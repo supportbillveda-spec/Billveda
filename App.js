@@ -45,3 +45,4 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+const APP_URL = 'https://<aapka-username>.github.io/<repo-name>/billveda.html';
