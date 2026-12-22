@@ -5,8 +5,13 @@
     "version": "39.52.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./1797949407402.png",
     "android": {
       "package": "com.billveda.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./1797949407402.png",
+        "backgroundColor": "#FFFFFF"
+      },
       "permissions": [
         "INTERNET",
         "READ_EXTERNAL_STORAGE",
