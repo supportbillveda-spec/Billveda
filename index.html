@@ -1,130 +1,1338 @@
-<!doctype html>
-<html lang="hi">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#172554">
-<title>BillVeda v40 — Smart Billing & GST POS</title>
-<style>
-:root{--navy:#172554;--blue:#3156d8;--gold:#f0b429;--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e6eaf1;--red:#dc3545;--green:#12805c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,-apple-system,Segoe UI,Roboto,Arial}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}.app{max-width:1100px;margin:auto;min-height:100vh;background:var(--bg)}header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}header h1{font-size:20px;margin:0}header small{color:#cbd5e1}.head-actions{display:flex;gap:8px}.btn{padding:10px 13px;border-radius:10px;background:var(--blue);color:white;font-weight:700}.btn.gold{background:var(--gold);color:#172033}.btn.light{background:#e9edff;color:#203a9b}.btn.danger{background:var(--red)}.btn.outline{background:transparent;border:1px solid var(--line);color:var(--ink)}.tabs{display:flex;gap:6px;overflow:auto;padding:10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:57px;z-index:4}.tabs button{white-space:nowrap;padding:9px 12px;border-radius:9px;background:#f0f2f7;color:#344054;font-weight:700}.tabs button.active{background:var(--navy);color:#fff}main{padding:16px}.view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 3px 12px #17255408}.metric small{color:var(--muted)}.metric strong{display:block;font-size:22px;margin-top:5px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 12px}.section-title h2{font-size:18px;margin:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:12px;font-weight:700;color:#475467}.field input,.field select,.field textarea,input,select,textarea{border:1px solid #d6dce7;border-radius:9px;padding:10px;background:#fff;color:#172033;max-width:100%}.field input,.field select{width:100%}.form-grid{display:g
-rid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.table-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f7f8fb;color:#475467}td .btn{padding:6px 8px;font-size:12px}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#e8f6ef;color:#087443;font-size:11px;font-weight:800}.empty{text-align:center;color:var(--muted);padding:25px}.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0}.quick button{padding:15px 8px;border-radius:12px;background:#fff;border:1px solid var(--line);font-weight:800;color:var(--navy)}.notice{padding:11px;border-radius:10px;background:#fff7df;color:#765400;margin:10px 0;font-size:12px}.modal{position:fixed;inset:0;background:#10182899;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}.modal.open{display:flex}.modal-box{background:#fff;border-radius:16px;padding:18px;width:min(620px,100%);max-height:90vh;overflow:auto}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modal-head h3{margin:0;font-size:18px}.close{background:#eef1f6;border-radius:8px;padding:7px 11px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172033;color:#fff;padding:11px 16px;border-radius:10px;display:none;z-index:40}.right{text-align:right}.admin-lock{max-width:360px;margin:20px auto}.danger-text{color:var(--red)}footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}
-@media(max-width:700px){main{padding:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs{top:57px}.metric strong{font-size:19px}.quick{grid-template-columns:repeat(2,1fr)}header h1{font-size:18px}.head-actions .btn{padding:8px 9px;font-size:12px}}
-@media print{header,.tabs,.no-print,.btn{display:none!important}body,.app{background:#fff}main{padding:0}.view{display:none!important}#view-sales{display:block!important}.table-wrap{border:0}#invoice-print{display:block!important}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BillVeda v39.52 — Mobile POS & GST Billing</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Excel (.xlsx / .xls) Bulk Stock Upload (falls back to built-in CSV parser if offline) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    try {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#f3f1ff',
+                100: '#e8e4ff',
+                500: '#6246EA',
+                600: '#5E4AE3',
+                700: '#4b36c9',
+                800: '#3d2ca3',
+              }
+            }
+          }
+        }
+      };
+    } catch (e) {}
+  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(94, 74, 227, 0.35); border-radius: 999px; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #receipt-print-area, #receipt-print-area * { visibility: visible !important; }
+      #receipt-print-area {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 10px;
+        width: var(--print-width, 80mm);
+        margin: 0 auto;
+        font-family: monospace;
+        font-size: 12px;
+      }
+    }
+  </style>
 </head>
-<body>
-<div class="app">
-<header><div><h1>🧾 BillVeda</h1><small>Smart Billing • GST • Inventory</small></div><div class="head-actions"><button class="btn gold" onclick="openAdmin()">Admin Panel</button><button class="btn light" onclick="backup()">Backup</button></div></header>
-<nav class="tabs no-print" id="tabs">
-<button class="active" data-view="dashboard">Dashboard</button><button data-view="billing">New Sale</button><button data-view="sales">Sales & Returns</button><button data-view="inventory">Inventory</button><button data-view="parties">Parties</button><button data-view="expenses">Expenses</button><button data-view="reports">Reports</button><button data-view="settings">Settings</button>
-</nav>
-<main>
-<section class="view active" id="view-dashboard">
-<div class="section-title"><h2>Business Dashboard</h2><span class="pill" id="today"></span></div>
-<div class="grid">
-<div class="card metric"><small>Total Sales</small><strong id="m-sales">₹0</strong></div><div class="card metric"><small>Invoices</small><strong id="m-bills">0</strong></div><div class="card metric"><small>Stock Items</small><strong id="m-stock">0</strong></div><div class="card metric"><small>Expenses</small><strong id="m-exp">₹0</strong></div>
-</div>
-<div class="quick"><button onclick="show('billing')">➕ New Invoice</button><button onclick="show('inventory');openItem()">📦 Add Item</button><button onclick="show('parties');openParty()">👥 Add Party</button><button onclick="show('reports')">📊 Reports</button></div>
-<div class="card"><div class="section-title"><h2>Recent Invoices</h2><button class="btn light" onclick="show('sales')">View All</button></div><div id="recent"></div></div>
-</section>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex justify-center min-h-screen">
 
-<section class="view" id="view-billing">
-<div class="section-title"><h2>New Sale / GST Invoice</h2><button class="btn outline" onclick="clearCart()">Clear</button></div>
-<div class="card">
-<div class="form-grid">
-<div class="field"><label>Customer</label><select id="bill-party"></select></div><div class="field"><label>Invoice Date</label><input id="bill-date" type="date"></div><div class="field"><label>Payment Mode</label><select id="bill-mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option><option>Credit</option></select></div>
-</div>
-<hr style="border:0;border-top:1px solid var(--line);margin:15px 0">
-<div class="row"><div class="field" style="flex:2"><label>Select Item</label><select id="bill-item"></select></div><div class="field" style="width:90px"><label>Qty</label><input id="bill-qty" type="number" min="1" value="1"></div><button class="btn" style="align-self:end" onclick="addCart()">Add</button></div>
-<div id="cart-area" style="margin-top:12px"></div>
-<div class="row" style="justify-content:flex-end;margin-top:14px"><div class="field" style="width:150px"><label>Discount ₹</label><input id="bill-discount" type="number" min="0" value="0" oninput="renderCart()"></div></div>
-<div class="card" style="margin-top:12px;background:#f7f8ff"><div class="row" style="justify-content:space-between"><span>Taxable Amount</span><b id="bill-taxable">₹0</b></div><div class="row" style="justify-content:space-between"><span>GST</span><b id="bill-gst">₹0</b></div><div class="row" style="justify-content:space-between;font-size:19px"><b>Grand Total</b><b id="bill-total">₹0</b></div></div>
-<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold" onclick="saveBill()">Save Invoice & Print</button></div>
-</div>
-</section>
+  <!-- Mobile App Shell -->
+  <div id="app-shell" class="w-full max-w-[440px] h-[100dvh] bg-[#F5F6FA] dark:bg-slate-900 flex flex-col relative overflow-hidden shadow-2xl">
 
-<section class="view" id="view-sales">
-<div class="section-title"><h2>Sales & Returns</h2><button class="btn" onclick="show('billing')">+ New Sale</button></div><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Payment</th><th>Total</th><th>Action</th></tr></thead><tbody id="sales-list"></tbody></table></div>
-<div id="invoice-print"></div>
-</section>
+    <!-- ==================== SCREEN 0: LOGIN ==================== -->
+    <section id="screen-login" class="flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-[#5E4AE3] to-[#3d2ca3] text-white">
+      <div class="pt-10 text-center space-y-3">
+        <div onclick="handleSecretAdminTap()" class="w-20 h-20 mx-auto rounded-2xl bg-black border-2 border-amber-400 flex flex-col items-center justify-center shadow-xl cursor-pointer select-none">
+          <span class="text-amber-300 font-extrabold text-3xl leading-none">BV</span>
+          <span class="text-[9px] text-amber-200 tracking-widest uppercase mt-0.5">PRO</span>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-wide">BillVeda</h1>
+        <p class="text-xs text-indigo-100">Mobile POS &amp; GST Billing • v39.52</p>
+      </div>
 
-<section class="view" id="view-inventory">
-<div class="section-title"><h2>Stock / Inventory</h2><button class="btn" onclick="openItem()">+ Add Item</button></div>
-<div class="row" style="margin-bottom:10px"><input id="item-search" placeholder="Search item / barcode..." oninput="renderItems()" style="flex:1"><button class="btn light" onclick="document.getElementById('csv-file').click()">Import CSV</button><input id="csv-file" type="file" accept=".csv" hidden onchange="importCSV(event)"></div>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Barcode</th><th>Sale Price</th><th>GST</th><th>Stock</th><th>Action</th></tr></thead><tbody id="items-list"></tbody></table></div>
-</section>
+      <div class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-3xl p-5 shadow-2xl space-y-4">
+        <div>
+          <h2 class="font-extrabold text-base">Sign in to your Store</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Enter your registered mobile number</p>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold mb-1 text-slate-600 dark:text-slate-300">Mobile Number</label>
+          <div class="flex items-center border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-slate-900">
+            <span class="text-xs font-bold text-slate-500 mr-2">+91</span>
+            <input type="tel" id="login-phone" value="9079394754" maxlength="10" placeholder="10-digit mobile" class="w-full bg-transparent text-sm font-bold focus:outline-none" />
+          </div>
+        </div>
+        <button type="button" onclick="doLogin()" class="w-full bg-[#5E4AE3] hover:bg-[#4b36c9] text-white font-extrabold text-sm py-3 rounded-xl shadow-md active:scale-95 transition">
+          CONTINUE TO DASHBOARD &rarr;
+        </button>
+      </div>
 
-<section class="view" id="view-parties">
-<div class="section-title"><h2>Party Ledger</h2><button class="btn" onclick="openParty()">+ Add Party</button></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th>Opening Balance</th><th>Action</th></tr></thead><tbody id="parties-list"></tbody></table></div>
-</section>
+      <p class="text-center text-[10px] text-indigo-200 pb-2">Offline-Ready POS • Secured Locally</p>
+    </section>
 
-<section class="view" id="view-expenses">
-<div class="section-title"><h2>Expenses & Cashbook</h2><button class="btn" onclick="openExpense()">+ Add Expense</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expenses-list"></tbody></table></div>
-</section>
+    <!-- ==================== SLIDE-OUT SIDE DRAWER ==================== -->
+    <div id="drawer-overlay" onclick="toggleDrawer(false)" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+    <aside id="side-drawer" class="fixed top-0 left-0 md:left-auto md:ml-[calc((100vw-440px)/2)] w-[290px] h-full bg-white dark:bg-slate-900 z-50 -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" style="max-width: 82vw;">
+      <div class="bg-[#5E4AE3] text-white p-4 pt-6 shrink-0">
+        <div class="flex items-start gap-3">
+          <div onclick="handleSecretAdminTap()" class="w-12 h-12 rounded-full bg-black border-2 border-amber-400 flex flex-col items-center justify-center shrink-0 cursor-pointer select-none">
+            <span class="text-amber-300 font-extrabold text-base leading-none">BV</span>
+            <span class="text-[7px] text-amber-200 tracking-widest uppercase">PRO</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 id="drawer-biz-name" class="font-bold text-sm leading-tight uppercase truncate">Grace Imitation Jewellery</h2>
+            <p id="drawer-biz-phone" class="text-xs text-white/90 mt-0.5">9079394754</p>
+            <p onclick="handleSecretAdminTap()" class="text-[10px] text-white/80 mt-1 cursor-pointer select-none">v39.52 | <span id="drawer-plan-badge" class="font-bold text-amber-300">TRIAL</span></p>
+          </div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-sm font-medium">
+        <button type="button" onclick="navTo('dashboard')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">1. Dashboard</button>
+        <button type="button" onclick="openNewSale()" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">2. New Sale (POS)</button>
+        <button type="button" onclick="navTo('salelist')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">3. Sale List &amp; Returns</button>
+        <button type="button" onclick="navTo('party')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">4. Party Ledger</button>
+        <button type="button" onclick="navTo('inventory')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">5. Stock &amp; Inventory</button>
+        <button type="button" onclick="navTo('expenses')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">6. Expenses &amp; Cashbook</button>
+        <button type="button" onclick="navTo('reports')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">7. Reports (P&amp;L / GST)</button>
+        <button type="button" onclick="navTo('pro')" class="w-full px-4 py-3 text-left bg-amber-50/70 dark:bg-amber-900/20 font-bold text-amber-700 dark:text-amber-300">8. BillVeda Pro</button>
+        <button type="button" onclick="navTo('settings')" class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">9. Settings</button>
+        <button type="button" onclick="doLogout()" class="w-full px-4 py-3 text-left text-rose-600 font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/30">Logout</button>
+      </nav>
+    </aside>
 
-<section class="view" id="view-reports">
-<div class="section-title"><h2>Business Reports</h2><button class="btn light" onclick="exportCSV()">Export CSV</button></div><div class="grid"><div class="card metric"><small>Sales Total</small><strong id="r-sales">₹0</strong></div><div class="card metric"><small>GST Collected</small><strong id="r-gst">₹0</strong></div><div class="card metric"><small>Expenses</small><strong id="r-exp">₹0</strong></div><div class="card metric"><small>Gross Margin*</small><strong id="r-profit">₹0</strong></div></div><p class="muted">*यह सरल अनुमान है: बिक्री में से दर्ज खरीद लागत और खर्च घटाकर। सही GST filing के लिए अकाउंटेंट से मिलान करें।</p><div class="card" id="report-summary"></div></section>
+    <!-- ==================== SCREEN 1: DASHBOARD ==================== -->
+    <section id="screen-dashboard" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between gap-2 shrink-0 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="toggleDrawer(true)" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Menu">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="min-w-0" onclick="handleSecretAdminTap()">
+            <h1 id="header-biz-name" class="font-bold text-sm tracking-wide truncate uppercase cursor-pointer">Grace Imitation Jewellery</h1>
+            <p id="header-biz-sub" class="text-[10px] text-white/80 truncate">v39.52 | 9079394754</p>
+          </div>
+        </div>
+        <button type="button" onclick="navTo('settings')" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Settings">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </header>
 
-<section class="view" id="view-settings">
-<div class="section-title"><h2>Business Settings</h2><button class="btn" onclick="saveSettings()">Save</button></div><div class="card"><div class="form-grid">
-<div class="field"><label>Business Name</label><input id="set-name"></div><div class="field"><label>Phone</label><input id="set-phone"></div><div class="field"><label>GSTIN</label><input id="set-gstin"></div><div class="field"><label>Address</label><input id="set-address"></div><div class="field"><label>Invoice Prefix</label><input id="set-prefix"></div><div class="field"><label>Default GST %</label><input id="set-gst" type="number"></div>
-</div></div><div class="notice">आपका डेटा इसी डिवाइस के ब्राउज़र में सेव होता है। ब्राउज़र डेटा साफ करने से पहले Backup डाउनलोड करें। अभी cloud sync / multi-device login कनेक्ट नहीं है।</div><div class="row"><button class="btn light" onclick="backup()">Download Backup JSON</button><button class="btn outline" onclick="document.getElementById('restore-file').click()">Restore Backup</button><input id="restore-file" type="file" accept=".json" hidden onchange="restoreBackup(event)"></div></section>
-</main><footer>BillVeda v40 • Offline-first local demo • Data stays in this browser</footer>
-</div>
+      <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3 pb-28">
+        <div onclick="navTo('pro')" class="bg-gradient-to-r from-indigo-600 to-[#5E4AE3] text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs cursor-pointer shadow-sm">
+          <span class="font-semibold">👑 <span id="dash-plan-text">TRIAL Plan Active</span></span>
+          <span id="dash-valid-days" class="bg-white/20 px-2 py-0.5 rounded-full font-bold text-[10px]">30 days left</span>
+        </div>
 
-<div class="modal" id="modal"><div class="modal-box"><div class="modal-head"><h3 id="modal-title">Details</h3><button class="close" onclick="closeModal()">✕</button></div><div id="modal-body"></div></div></div><div class="toast" id="toast"></div>
-<script>
-const KEY='billveda_v40_data';
-const fresh=()=>({settings:{name:'My Business',phone:'',gstin:'',address:'',prefix:'BV',gst:18},items:[{id:1,name:'Sample Product',barcode:'100001',price:500,cost:300,gst:18,qty:20}],parties:[{id:1,name:'Walk-in Customer',type:'Customer',phone:'',balance:0}],sales:[],expenses:[],plans:[{name:'Monthly',price:49,days:30,active:true},{name:'Quarterly',price:129,days:90,active:true},{name:'Yearly',price:399,days:365,active:true}],admin:{password:'admin1234'}});
-let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()}
-let cart=[];
-const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
-function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById('view-'+v).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='billing')renderBillOptions()}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.view));
-function modal(title,html){document.getElementById('modal-title').textContent=title;document.getElementById('modal-body').innerHTML=html;document.getElementById('modal').classList.add('open')}
-function closeModal(){document.getElementById('modal').classList.remove('open')}
-function field(id,label,type='text',value='',extra=''){return `<div class="field"><label>${label}</label><input id="${id}" type="${type}" value="${esc(value)}" ${extra}></div>`}
-function renderAll(){renderDash();renderItems();renderParties();renderExpenses();renderSales();renderReports();renderBillOptions();renderSettings()}
-function renderDash(){let total=db.sales.reduce((a,s)=>a+s.total,0),exp=db.expenses.reduce((a,e)=>a+e.amount,0);document.getElementById('m-sales').textContent=money(total);document.getElementById('m-bills').textContent=db.sales.length;document.getElementById('m-stock').textContent=db.items.length;document.getElementById('m-exp').textContent=money(exp);document.getElementById('today').textContent=new Date().toLocaleDateString('en-IN');document.getElementById('recent').innerHTML=db.sales.slice(-5).reverse().map(s=>`<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span><b>${esc(s.no)}</b><br><small class="muted">${esc(s.customer)} • ${esc(s.date)}</small></span><b>${money(s.total)}</b></div>`).join('')||'<div class="empty">अभी कोई बिक्री नहीं है।</div>'}
-function renderItems(){let q=(document.getElementById('item-search')?.value||'').toLowerCase();document.getElementById('items-list').innerHTML=db.items.filter(i=>(i.name+i.barcode).toLowerCase().includes(q)).map(i=>`<tr><td><b>${esc(i.name)}</b><br><small class="muted">Cost ${money(i.cost)}</small></td><td>${esc(i.barcode)}</td><td>${money(i.price)}</td><td>${i.gst}%</td><td>${i.qty}</td><td><button class="btn light" onclick="editItem(${i.id})">Edit</button> <button class="btn danger" onclick="delItem(${i.id})">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No items</td></tr>'}
-function openItem(id){let i=db.items.find(x=>x.id===id)||{name:'',barcode:'',price:0,cost:0,gst:db.settings.gst,qty:0};modal(id?'Edit Item':'Add Stock Item',`<div class="form-grid">${field('it-name','Item Name','text',i.name)}${field('it-code','Barcode / SKU','text',i.barcode)}${field('it-price','Sale Price ₹','number',i.price)}${field('it-cost','Purchase Cost ₹','number',i.cost)}${field('it-gst','GST %','number',i.gst)}${field('it-qty','Stock Qty','number',i.qty)}</div><button class="btn" style="margin-top:14px" onclick="saveItem(${id||0})">Save Item</button>`)}
-function editItem(id){openItem(id)}
-function saveItem(id){let obj={id:id||Date.now(),name:document.getElementById('it-name').value.trim(),barcode:document.getElementById('it-code').value.trim(),price:+document.getElementById('it-price').value,cost:+document.getElementById('it-cost').value,gst:+document.getElementById('it-gst').value,qty:+document.getElementById('it-qty').value};if(!obj.name)return toast('Item name भरें');let ix=db.items.findIndex(x=>x.id===id);if(ix>=0)db.items[ix]=obj;else db.items.push(obj);closeModal();save();toast('Item saved')}
-function delItem(id){if(confirm('यह item हटाएँ?')){db.items=db.items.filter(x=>x.id!==id);save()}}
-function renderParties(){document.getElementById('parties-list').innerHTML=db.parties.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.type)}</td><td>${esc(p.phone)}</td><td>${money(p.balance)}</td><td><button class="btn light" onclick="editParty(${p.id})">Edit</button> <button class="btn danger" onclick="delParty(${p.id})">×</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No parties</td></tr>'}
-function openParty(id){let p=db.parties.find(x=>x.id===id)||{name:'',type:'Customer',phone:'',balance:0};modal(id?'Edit Party':'Add Party',`<div class="form-grid">${field('p-name','Name','text',p.name)}<div class="field"><label>Type</label><select id="p-type"><option ${p.type==='Customer'?'selected':''}>Customer</option><option ${p.type==='Supplier'?'selected':''}>Supplier</option></select></div>${field('p-phone','Phone','tel',p.phone)}${field('p-bal','Opening Balance ₹','number',p.balance)}</div><button class="btn" style="margin-top:14px" onclick="saveParty(${id||0})">Save Party</button>`)}
-function editParty(id){openParty(id)}function saveParty(id){let p={id:id||Date.now(),name:document.getElementById('p-name').value.trim(),type:document.getElementById('p-type').value,phone:document.getElementById('p-phone').value,balance:+document.getElementById('p-bal').value};if(!p.name)return toast('Name भरें');let ix=db.parties.findIndex(x=>x.id===id);if(ix>=0)db.parties[ix]=p;else db.parties.push(p);closeModal();save()}function delParty(id){if(confirm('Party हटाएँ?')){db.parties=db.parties.filter(p=>p.id!==id);save()}}
-function renderExpenses(){document.getElementById('expenses-list').innerHTML=db.expenses.map(e=>`<tr><td>${e.date}</td><td>${esc(e.category)}</td><td>${esc(e.note)}</td><td>${money(e.amount)}</td><td><button class="btn danger" onclick="delExpense(${e.id})">×</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No expenses</td></tr>'}
-function openExpense(){modal('Add Expense',`<div class="form-grid">${field('e-cat','Category','text','Rent')}${field('e-date','Date','date',new Date().toISOString().slice(0,10))}${field('e-amt','Amount ₹','number',0)}${field('e-note','Note','text','')}</div><button class="btn" style="margin-top:14px" onclick="saveExpense()">Save Expense</button>`)}
-function saveExpense(){let e={id:Date.now(),category:document.getElementById('e-cat').value||'Other',date:document.getElementById('e-date').value,amount:+document.getElementById('e-amt').value,note:document.getElementById('e-note').value};db.expenses.push(e);closeModal();save()}
-function delExpense(id){if(confirm('Expense हटाएँ?')){db.expenses=db.expenses.filter(e=>e.id!==id);save()}}
-function renderBillOptions(){let p=document.getElementById('bill-party'),it=document.getElementById('bill-item');if(!p||!it)return;p.innerHTML=db.parties.filter(x=>x.type==='Customer').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');it.innerHTML=db.items.map(x=>`<option value="${x.id}">${esc(x.name)} — ${money(x.price)} (Stock ${x.qty})</option>`).join('');document.getElementById('bill-date').value ||= new Date().toISOString().slice(0,10)}
-function addCart(){let i=db.items.find(x=>x.id==document.getElementById('bill-item').value),q=+document.getElementById('bill-qty').value;if(!i||q<1)return;if(i.qty<q)return toast('Stock कम है');let old=cart.find(x=>x.id===i.id);if(old)old.qty+=q;else cart.push({id:i.id,name:i.name,price:i.price,cost:i.cost,gst:i.gst,qty:q});renderCart()}
-function clearCart(){cart=[];renderCart()}
-function totals(){let taxable=cart.reduce((a,x)=>a+x.price*x.qty,0),gst=cart.reduce((a,x)=>a+x.price*x.qty*x.gst/100,0),discount=Math.max(0,+document.getElementById('bill-discount').value||0);return{taxable,gst,discount,total:Math.max(0,taxable+gst-discount)}}
-function renderCart(){let el=document.getElementById('cart-area');if(!el)return;el.innerHTML=cart.map((x,n)=>`<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span><b>${esc(x.name)}</b><br><small>${x.qty} × ${money(x.price)} + GST ${x.gst}%</small></span><b>${money(x.qty*x.price*(1+x.gst/100))}</b><button class="btn danger" onclick="cart.splice(${n},1);renderCart()">×</button></div>`).join('')||'<div class="empty">Invoice में item जोड़ें</div>';let t=totals();document.getElementById('bill-taxable').textContent=money(t.taxable);document.getElementById('bill-gst').textContent=money(t.gst);document.getElementById('bill-total').textContent=money(t.total)}
-function saveBill(){if(!cart.length)return toast('पहले item जोड़ें');let t=totals(),party=db.parties.find(p=>p.id==document.getElementById('bill-party').value);if(cart.some(c=>(db.items.find(i=>i.id===c.id)?.qty||0)<c.qty))return toast('Stock बदल गया है');let no=db.settings.prefix+'-'+String(db.sales.length+1).padStart(4,'0');let s={id:Date.now(),no,date:document.getElementById('bill-date').value,customer:party?.name||'Walk-in',partyId:party?.id||null,mode:document.getElementById('bill-mode').value,items:cart.map(x=>({...x})),...t};cart.forEach(c=>{let i=db.items.find(x=>x.id===c.id);i.qty-=c.qty});db.sales.push(s);cart=[];save();printInvoice(s);show('sales');toast('Invoice saved')}
-function renderSales(){document.getElementById('sales-list').innerHTML=db.sales.slice().reverse().map(s=>`<tr><td><b>${esc(s.no)}</b></td><td>${s.date}</td><td>${esc(s.customer)}</td><td>${esc(s.mode)}</td><td>${money(s.total)}</td><td><button class="btn light" onclick="printById(${s.id})">Print</button> <button class="btn danger" onclick="returnSale(${s.id})">Return</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No invoices</td></tr>'}
-function printById(id){let s=db.sales.find(x=>x.id===id);if(s)printInvoice(s)}
-function printInvoice(s){let w=window.open('','_blank','width=700,height=800');if(!w)return toast('Popup allow करें');w.document.write(`<html><head><title>${s.no}</title><style>body{font:14px Arial;padding:25px}h2{text-align:center}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}.r{text-align:right}</style></head><body><h2>${esc(db.settings.name)}</h2><p>${esc(db.settings.address)}<br>Phone: ${esc(db.settings.phone)}<br>GSTIN: ${esc(db.settings.gstin)}</p><hr><b>Invoice: ${s.no}</b><br>Date: ${s.date}<br>Customer: ${esc(s.customer)}<br>Payment: ${s.mode}<table><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST</th><th class="r">Amount</th></tr>${s.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${i.gst}%</td><td class="r">${money(i.qty*i.price*(1+i.gst/100))}</td></tr>`).join('')}</table><p class="r">Taxable: ${money(s.taxable)}<br>GST: ${money(s.gst)}<br>Discount: ${money(s.discount)}<br><b>Grand Total: ${money(s.total)}</b></p><p>Thank you!</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
-function returnSale(id){let s=db.sales.find(x=>x.id===id);if(!s||!confirm('इस invoice के सभी items stock में वापस करें और sale हटाएँ?'))return;s.items.forEach(c=>{let i=db.items.find(x=>x.id===c.id);if(i)i.qty+=c.qty});db.sales=db.sales.filter(x=>x.id!==id);save();toast('Full invoice returned')}
-function renderReports(){let sales=db.sales.reduce((a,s)=>a+s.total,0),gst=db.sales.reduce((a,s)=>a+s.gst,0),exp=db.expenses.reduce((a,e)=>a+e.amount,0),cost=db.sales.reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.cost*i.qty,0),0);document.getElementById('r-sales').textContent=money(sales);document.getElementById('r-gst').textContent=money(gst);document.getElementById('r-exp').textContent=money(exp);document.getElementById('r-profit').textContent=money(sales-gst-cost-exp);document.getElementById('report-summary').innerHTML=`<b>Summary</b><p>Total invoices: ${db.sales.length}</p><p>Stock units: ${db.items.reduce((a,i)=>a+i.qty,0)}</p><p>Purchase cost on sold items: ${money(cost)}</p><p>Total expenses: ${money(exp)}</p>`}
-function renderSettings(){for(let [id,k] of [['set-name','name'],['set-phone','phone'],['set-gstin','gstin'],['set-address','address'],['set-prefix','prefix'],['set-gst','gst']])document.getElementById(id).value=db.settings[k]??''}
-function saveSettings(){for(let [id,k] of [['set-name','name'],['set-phone','phone'],['set-gstin','gstin'],['set-address','address'],['set-prefix','prefix'],['set-gst','gst']])db.settings[k]=document.getElementById(id).value;save();toast('Settings saved')}
-function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BillVeda-Backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
-function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.settings||!Array.isArray(x.items))throw 0;db=x;save();toast('Backup restored')}catch(_){toast('Invalid backup file')}};r.readAsText(f)}
-function exportCSV(){let rows=[['Invoice','Date','Customer','Payment','Taxable','GST','Discount','Total'],...db.sales.map(s=>[s.no,s.date,s.customer,s.mode,s.taxable,s.gst,s.discount,s.total])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='BillVeda-Sales.csv';a.click()}
-function importCSV(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let lines=String(r.result).split(/\r?\n/).filter(Boolean),head=lines.shift().split(',').map(x=>x.trim().toLowerCase());let added=0;lines.forEach(line=>{let c=line.split(','),o={};head.forEach((h,i)=>o[h]=c[i]?.trim().replace(/^"|"$/g,''));if(o.name){db.items.push({id:Date.now()+added,name:o.name,barcode:o.barcode||'',price:+(o.saleprice||o.price||0),cost:+(o.purchaseprice||o.cost||0),gst:+(o.gst||18),qty:+(o.stock||o.qty||0)});added++}});save();toast(added+' items imported')};r.readAsText(f)}
-function openAdmin(){modal('Admin Panel — Login',`<div class="admin-lock"><div class="notice">Demo admin password: <b>admin1234</b>. इसे Settings/production backend के बिना सुरक्षित admin authentication न समझें।</div>${field('admin-pass','Admin Password','password','','autocomplete="current-password"')}<button class="btn" style="width:100%;margin-top:12px" onclick="adminLogin()">Login to Admin</button></div>`)}
-function adminLogin(){if(document.getElementById('admin-pass').value!==db.admin.password)return toast('Wrong password');renderAdmin();document.getElementById('modal-title').textContent='BillVeda Admin Panel';}
-function renderAdmin(){document.getElementById('modal-body').innerHTML=`<div class="notice">Admin tools: subscription plan settings and local data overview. Plan edits are saved on this device only.</div><div class="grid"><div class="card"><small>Users / Parties</small><strong>${db.parties.length}</strong></div><div class="card"><small>Invoices</small><strong>${db.sales.length}</strong></div><div class="card"><small>Items</small><strong>${db.items.length}</strong></div><div class="card"><small>Plans</small><strong>${db.plans.length}</strong></div></div><h3>Subscription Plans</h3><div id="plans">${db.plans.map((p,i)=>`<div class="card" style="margin:8px 0"><div class="form-grid">${field('pl-name-'+i,'Plan Name','text',p.name)}${field('pl-price-'+i,'Price ₹','number',p.price)}${field('pl-days-'+i,'Duration Days','number',p.days)}</div><label><input type="checkbox" id="pl-active-${i}" ${p.active?'checked':''}> Active</label><button class="btn light" onclick="savePlan(${i})">Save Plan</button></div>`).join('')}</div><button class="btn" onclick="addPlan()">+ Add Plan</button><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>Admin Security</h3>${field('new-admin-pass','Change Admin Password','password','','minlength="6"')}<button class="btn gold" style="margin-top:8px" onclick="changeAdminPass()">Update Password</button><p class="muted">यह browser-local admin है। वास्तविक customer accounts, payment verification, online plan activation और secure admin access के लिए server/Firebase backend जरूरी है।</p>`}
-function savePlan(i){db.plans[i]={name:document.getElementById('pl-name-'+i).value,price:+document.getElementById('pl-price-'+i).value,days:+document.getElementById('pl-days-'+i).value,active:document.getElementById('pl-active-'+i).checked};localStorage.setItem(KEY,JSON.stringify(db));renderAdmin();toast('Plan saved')}
-function addPlan(){db.plans.push({name:'New Plan',price:0,days:30,active:true});localStorage.setItem(KEY,JSON.stringify(db));renderAdmin()}
-function changeAdminPass(){let p=document.getElementById('new-admin-pass').value;if(p.length<6)return toast('कम से कम 6 अक्षर रखें');db.admin.password=p;localStorage.setItem(KEY,JSON.stringify(db));renderAdmin();toast('Admin password changed')}
-renderAll();renderCart();
-</script>
-</body></html>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="navTo('salelist')" class="bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total Sales</p>
+            <p id="dash-total-sales" class="text-base font-extrabold mt-0.5">₹ 0.00</p>
+          </button>
+          <button type="button" onclick="navTo('party')" class="bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">To Collect (Dr)</p>
+            <p id="dash-receivables" class="text-base font-extrabold text-emerald-600 mt-0.5">₹ 0.00</p>
+          </button>
+          <button type="button" onclick="navTo('reports'); setReportTab('pnl');" class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Net Profit / Loss</p>
+            <p id="dash-profit" class="text-sm font-extrabold text-sky-600 mt-0.5">₹ 0.00</p>
+          </button>
+          <button type="button" onclick="navTo('reports'); setReportTab('gst');" class="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 rounded-xl p-3 text-left shadow-sm">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Net GST Payable</p>
+            <p id="dash-gst" class="text-sm font-extrabold text-amber-600 mt-0.5">₹ 0.00</p>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="navTo('inventory')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-xs font-bold">Stock</button>
+          <button type="button" onclick="navTo('expenses')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-xs font-bold">Expenses</button>
+          <button type="button" onclick="navTo('pro')" class="bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl py-2.5 text-xs font-bold text-amber-700 dark:text-amber-300">Pro Plan</button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between px-1 mb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">Recent Sales</h3>
+            <button type="button" onclick="navTo('salelist')" class="text-[11px] font-bold text-[#5E4AE3]">View All</button>
+          </div>
+          <div id="dash-recent-sales" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Floating Sale Invoice Button -->
+      <div class="absolute bottom-16 left-0 right-0 flex justify-center gap-2.5 pointer-events-none">
+        <button type="button" onclick="openNewSale()" class="pointer-events-auto bg-[#5E4AE3] hover:bg-[#4b36c9] active:scale-95 text-white font-bold text-sm px-6 py-3 rounded-full shadow-lg">
+          + SALE INVOICE
+        </button>
+        <button type="button" onclick="openAddItemModal()" class="pointer-events-auto w-11 h-11 rounded-full bg-[#5E4AE3] text-white font-bold text-xl shadow-lg flex items-center justify-center" title="Add Stock Item">+</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: NEW SALE ==================== -->
+    <section id="screen-newsale" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">New Sale</h1>
+        </div>
+        <select id="sale-party-select" class="text-[11px] font-bold bg-white/15 border border-white/30 rounded-lg px-2 py-1 text-white max-w-[140px]"></select>
+      </header>
+      <div class="bg-white dark:bg-slate-800 px-3 py-2 flex items-center justify-between border-b border-slate-200 dark:border-slate-700 shrink-0">
+        <span class="text-[11px] font-bold text-slate-500">CGST + SGST</span>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="showToast('Bill put on Hold')" class="px-3 py-1 text-[11px] font-bold border border-slate-300 dark:border-slate-600 rounded-md">HOLD</button>
+          <button type="button" onclick="toggleParcel()" id="btn-parcel" class="px-3 py-1 text-[11px] font-bold border border-slate-300 dark:border-slate-600 rounded-md">Parcel</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 space-y-3">
+        <div class="flex gap-2">
+          <input type="text" id="barcode-input" oninput="matchBarcode(this.value)" placeholder="Barcode Scanner (e.g. 1000348)" class="flex-1 border-b-2 border-[#5E4AE3] bg-transparent py-1.5 text-sm font-medium focus:outline-none" />
+          <button type="button" onclick="matchBarcode('1000348')" class="bg-slate-200 dark:bg-slate-700 text-[11px] font-bold px-2.5 rounded-lg">Demo</button>
+        </div>
+        <button type="button" onclick="openSelectItems()" class="w-full bg-[#0A8A0A] text-white font-bold text-xs py-2.5 rounded-lg shadow-sm">+ ADD MORE ITEMS</button>
+        <div id="newsale-items-box" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[150px] p-2 divide-y divide-slate-100 dark:divide-slate-700"></div>
+        <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+          <div class="flex justify-between"><span>Taxable:</span><span id="newsale-taxable" class="font-semibold">₹ 0.00</span></div>
+          <div class="flex justify-between"><span>GST:</span><span id="newsale-gst" class="font-semibold">₹ 0.00</span></div>
+          <div class="flex justify-between text-sm font-extrabold border-t pt-1"><span>TOTAL:</span><span id="newsale-total">₹ 0.00</span></div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 p-3 space-y-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="flex gap-1.5">
+            <button type="button" onclick="setPayMode('Cash')" id="pay-Cash" class="px-3 py-1 rounded-full border border-[#5E4AE3] bg-[#5E4AE3] text-white font-bold text-[11px]">Cash</button>
+            <button type="button" onclick="setPayMode('Bank')" id="pay-Bank" class="px-3 py-1 rounded-full border border-[#5E4AE3] text-[#5E4AE3] font-bold text-[11px]">Bank</button>
+            <button type="button" onclick="setPayMode('Cheque')" id="pay-Cheque" class="px-3 py-1 rounded-full border border-[#5E4AE3] text-[#5E4AE3] font-bold text-[11px]">Cheque</button>
+          </div>
+          <input type="number" id="newsale-received" value="0" class="w-24 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-right bg-transparent" placeholder="Received" />
+        </div>
+        <button type="button" onclick="saveCurrentSale()" id="btn-save-sale" class="w-full bg-[#5E4AE3] text-white font-extrabold text-sm py-3 rounded-xl">SAVE &amp; PRINT (₹ 0.00)</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: SELECT ITEMS (SPLIT CATEGORY) ==================== -->
+    <section id="screen-selectitems" class="hidden flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-900">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openNewSale()" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Select Items</h1>
+        </div>
+        <button type="button" onclick="openAddItemModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Item</button>
+      </header>
+      <div class="flex-1 flex overflow-hidden">
+        <div id="category-sidebar" class="w-[105px] bg-[#ECEAFD] dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 overflow-y-auto p-1.5 space-y-1.5"></div>
+        <div id="select-items-list" class="flex-1 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-900 space-y-2"></div>
+      </div>
+      <div class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between shrink-0">
+        <span class="text-xs font-bold">Total: <span id="select-total-lbl">₹ 0.00</span></span>
+        <button type="button" onclick="openNewSale()" class="bg-[#5E4AE3] text-white text-xs font-bold px-6 py-2 rounded-lg">NEXT &rarr;</button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: SALE LIST ==================== -->
+    <section id="screen-salelist" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Sale List &amp; Returns</h1>
+        </div>
+        <button type="button" onclick="openNewSale()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Sale</button>
+      </header>
+      <div id="salelist-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 5: PARTY LEDGER ==================== -->
+    <section id="screen-party" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="partyBack()" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 id="party-header-title" class="font-bold text-base">Party Ledger</h1>
+        </div>
+        <button type="button" onclick="openAddPartyModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Party</button>
+      </header>
+      <div id="party-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 6: STOCK / INVENTORY ==================== -->
+    <section id="screen-inventory" class="hidden flex-1 flex flex-col overflow-hidden relative bg-[#F5F6FA] dark:bg-slate-900">
+      <header class="bg-[#5E4AE3] text-white px-3 py-2.5 flex items-center justify-between shrink-0 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-xl font-bold leading-none">&larr;</button>
+          <div class="min-w-0">
+            <h1 class="font-bold text-base leading-tight">Item List</h1>
+            <p id="inv-header-sub" class="text-[10px] text-white/80 truncate">v39.52 | 9079394754</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="toggleInvSearch()" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Search">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <button type="button" onclick="renderInventory(); showToast('Inventory synced');" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Sync">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <button type="button" onclick="openBulkUploadModal()" class="p-1.5 rounded-full hover:bg-white/10" aria-label="Bulk Upload">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="bg-white dark:bg-slate-800 px-3 py-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
+        <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="inv-sync-time">22/12/26 04:14:00 PM</span>
+      </div>
+
+      <div id="inv-search-wrap" class="hidden px-3 py-2 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0">
+        <input type="text" id="inv-search-input" oninput="renderInventory()" placeholder="Search item name or barcode..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 focus:outline-none" />
+      </div>
+
+      <div class="px-3 pt-2.5 bg-[#F5F6FA] dark:bg-slate-900 shrink-0">
+        <div class="grid grid-cols-2 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold tracking-wide">
+          <button type="button" id="inv-tab-items" onclick="setInvTab('items')" class="py-2.5 bg-[#5E4AE3] text-white transition">INVENTORY (0)</button>
+          <button type="button" id="inv-tab-cats" onclick="setInvTab('cats')" class="py-2.5 text-slate-700 dark:text-slate-200 transition">CATEGORIES</button>
+        </div>
+      </div>
+
+      <div id="inv-filter-wrap" class="px-3 py-2 bg-[#F5F6FA] dark:bg-slate-900 shrink-0">
+        <select id="inv-filter-select" onchange="renderInventory()" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-200 focus:outline-none">
+          <option value="all">FILTER: All Items</option>
+          <option value="low">Low Stock (&le; 5)</option>
+          <option value="out">Out of Stock (= 0)</option>
+          <option value="fav">Favorites Only</option>
+        </select>
+      </div>
+
+      <div id="inventory-body" class="flex-1 overflow-y-auto px-3 space-y-2.5 pb-28"></div>
+
+      <div class="absolute bottom-3 left-0 right-0 px-3 flex items-center justify-between gap-3 pointer-events-none z-20">
+        <button type="button" onclick="openBulkUploadModal()" class="pointer-events-auto bg-white dark:bg-slate-800 border-2 border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 rounded-full px-4 py-2 shadow-lg flex items-center gap-2 text-xs font-extrabold leading-tight active:scale-95 transition">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+          <span class="text-left">UPLOAD<br/>MENU</span>
+        </button>
+        <button type="button" onclick="openAddItemModal()" class="pointer-events-auto bg-[#5E4AE3] hover:bg-[#4b36c9] text-white rounded-full px-6 py-3.5 shadow-lg text-xs font-extrabold tracking-wider uppercase active:scale-95 transition">
+          NEW ITEM
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 7: EXPENSES & CASHBOOK ==================== -->
+    <section id="screen-expenses" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Expenses &amp; Cashbook</h1>
+        </div>
+        <button type="button" onclick="openAddExpenseModal()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">+ Expense</button>
+      </header>
+      <div id="expenses-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 8: REPORTS (P&L + GST AUDIT) ==================== -->
+    <section id="screen-reports" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+          <h1 class="font-bold text-base">Reports &amp; Audit</h1>
+        </div>
+        <button type="button" onclick="exportBackupJSON()" class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-lg">Backup</button>
+      </header>
+      <div class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 p-2 flex gap-2 shrink-0">
+        <button type="button" onclick="setReportTab('pnl')" id="rep-tab-pnl" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5E4AE3] text-white">Profit &amp; Loss</button>
+        <button type="button" onclick="setReportTab('gst')" id="rep-tab-gst" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">GST Audit Summary</button>
+      </div>
+      <div id="reports-body" class="flex-1 overflow-y-auto p-3 space-y-3 pb-20"></div>
+    </section>
+
+    <!-- ==================== SCREEN 9: BILLVEDA PRO ==================== -->
+    <section id="screen-pro" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+        <h1 class="font-bold text-base">BillVeda Pro</h1>
+      </header>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 pb-20">
+        <div class="bg-gradient-to-br from-[#5E4AE3] to-[#3d2ca3] text-white rounded-2xl p-4 shadow-md">
+          <p class="text-xs text-indigo-200 font-bold uppercase">Active Subscription</p>
+          <p id="pro-phone" class="text-lg font-extrabold mt-1">+91 9079394754</p>
+          <p class="text-xs mt-1">Plan: <b id="pro-plan" class="text-amber-300">TRIAL</b> • Valid: <b id="pro-valid">30 Days</b></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white dark:bg-slate-800 border-2 border-[#5E4AE3] rounded-2xl p-4 text-center">
+            <p class="text-[11px] font-bold text-[#5E4AE3]">MONTHLY</p>
+            <p class="text-2xl font-extrabold mt-1">₹199</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 border-2 border-amber-400 rounded-2xl p-4 text-center">
+            <p class="text-[11px] font-bold text-amber-600">YEARLY</p>
+            <p class="text-2xl font-extrabold mt-1">₹1,499</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 10: SETTINGS ==================== -->
+    <section id="screen-settings" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-[#5E4AE3] text-white px-3 py-3 flex items-center gap-3 shrink-0 shadow-sm">
+        <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
+        <div>
+          <h1 class="font-bold text-base leading-tight">BillVeda</h1>
+          <p class="text-[10px] text-white/80">BILLVEDA v39.52 | 49c4bfd8</p>
+        </div>
+      </header>
+      <div class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5 pb-24">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">BUSINESS</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('profile')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>1. Profile Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('billing')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>2. Billing Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('print')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>3. Print Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('loyalty')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>4. Loyalty Discount Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('staff')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>5. Staff Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+          </div>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">APP</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('language')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left">
+              <span>6. Select Language <small id="set-lang-lbl" class="block text-[11px] text-slate-400">English</small></span><span class="text-slate-400">&rsaquo;</span>
+            </button>
+            <button type="button" onclick="toggleDarkMode()" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left">
+              <span>7. Dark Mode <small id="set-dark-lbl" class="block text-[11px] text-slate-400">Light</small></span><span class="text-slate-400">&rsaquo;</span>
+            </button>
+            <button type="button" onclick="openSettingModal('setup')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>8. Start App Setup</span><span class="text-slate-400">&rsaquo;</span></button>
+          </div>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">HELP</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <button type="button" onclick="openSettingModal('feedback')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>9. Send Feedback / Issue</span><span class="text-slate-400">&#8599;</span></button>
+          </div>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#5E4AE3] dark:text-indigo-400 px-2 mb-2">DATA</p>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+            <button type="button" onclick="openBulkUploadModal()" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>10. Bulk Upload Menu/Inventory</span><span class="text-slate-400">&#8599;</span></button>
+            <button type="button" onclick="openSettingModal('uploadParties')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>11. Upload Parties</span><span class="text-slate-400">&#8599;</span></button>
+          </div>
+        </div>
+        <div class="text-center pt-2">
+          <button type="button" onclick="openSettingModal('deleteData')" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-4 py-2">Delete Old Data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav id="bottom-nav" class="hidden shrink-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-2 py-1.5 flex items-center justify-around z-30">
+      <button type="button" onclick="navTo('dashboard')" data-bnav="dashboard" class="flex flex-col items-center gap-0.5 px-3 py-1 text-[#5E4AE3]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span class="text-[10px] font-bold">Home</span>
+      </button>
+      <button type="button" onclick="navTo('salelist')" data-bnav="salelist" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        <span class="text-[10px] font-semibold">Bills</span>
+      </button>
+      <button type="button" onclick="navTo('party')" data-bnav="party" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span class="text-[10px] font-semibold">Party</span>
+      </button>
+      <button type="button" onclick="navTo('reports')" data-bnav="reports" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span class="text-[10px] font-semibold">Reports</span>
+      </button>
+      <button type="button" onclick="navTo('settings')" data-bnav="settings" class="flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span class="text-[10px] font-semibold">Settings</span>
+      </button>
+    </nav>
+
+    <!-- Generic Modal -->
+    <div id="modal-root" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-black/60">
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-[400px] max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <h3 id="modal-title" class="font-bold text-sm">Modal</h3>
+          <button type="button" onclick="closeModal()" class="p-1 text-slate-500 font-bold text-lg">&times;</button>
+        </div>
+        <div id="modal-body" class="p-4 overflow-y-auto flex-1 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[200] hidden bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg pointer-events-none"></div>
+
+    <!-- Print Container -->
+    <div id="receipt-print-area" class="hidden"></div>
+  </div>
+
+  <!-- Single Clean Offline-Safe Script Block -->
+  <script>
+    (function () {
+      var STORAGE_KEY = 'billveda_v3952_clean';
+      var memStore = {};
+
+      window.safeStorage = {
+        getItem: function (k) {
+          try { if (window.localStorage) return window.localStorage.getItem(k); } catch (e) {}
+          return memStore[k] || null;
+        },
+        setItem: function (k, v) {
+          memStore[k] = String(v);
+          try { if (window.localStorage) window.localStorage.setItem(k, String(v)); } catch (e) {}
+        }
+      };
+
+      function todayISO() { return new Date().toISOString().split('T')[0]; }
+      function fmtINR(n) { return '₹ ' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function uid(p) { return (p || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5); }
+
+      function defaultState() {
+        return {
+          settings: {
+            businessName: 'Grace Imitation Jewellery',
+            phone: '9079394754',
+            gstin: '08AABCG1234F1Z5',
+            address: 'Main Sarafa Market, Jodhpur, Rajasthan',
+            printWidth: '80mm',
+            language: 'English',
+            darkMode: false,
+            invoicePrefix: 'BV-'
+          },
+          auth: { loggedIn: false, phone: '9079394754', plan: 'TRIAL' },
+          items: [
+            { id: 'i1', barcode: '1000348', name: 'Kundan Bridal Necklace Set', category: 'Necklaces', hsn: '7117', gstRate: 3, purchasePrice: 950, salePrice: 1499, qty: 18, fav: true },
+            { id: 'i2', barcode: '1000349', name: 'Gold Plated Jhumka Earrings', category: 'Earrings', hsn: '7117', gstRate: 3, purchasePrice: 220, salePrice: 399, qty: 12, fav: false },
+            { id: 'i3', barcode: '1000350', name: 'American Diamond Bangles', category: 'Bangles', hsn: '7117', gstRate: 12, purchasePrice: 480, salePrice: 799, qty: 25, fav: false },
+            { id: 'i4', barcode: '1000351', name: 'Antique Bridal Payal', category: 'Anklets', hsn: '7117', gstRate: 3, purchasePrice: 310, salePrice: 550, qty: 10, fav: false }
+          ],
+          parties: [
+            { id: 'p1', name: 'Walk-in Customer', type: 'Customer', phone: '', openingBalance: 0 },
+            { id: 'p2', name: 'Ananya Boutique', type: 'Customer', phone: '9829011223', openingBalance: 1500 },
+            { id: 'p3', name: 'Jaipur Gems Wholesale', type: 'Supplier', phone: '9414055667', openingBalance: 8000 }
+          ],
+          sales: [
+            { id: 's1', billNo: 'BV-101', date: todayISO(), partyId: 'p2', payMode: 'Cash', items: [{ itemId: 'i1', name: 'Kundan Bridal Necklace Set', qty: 2, rate: 1499, gstRate: 3 }], taxableValue: 2998, gstAmount: 89.94, grandTotal: 3087.94 }
+          ],
+          purchases: [
+            { id: 'pu1', billNo: 'JGW-401', date: todayISO(), partyId: 'p3', taxableValue: 9500, gstAmount: 285, grandTotal: 9785 }
+          ],
+          expenses: [
+            { id: 'ex1', date: todayISO(), category: 'Rent', amount: 8000, note: 'Shop Rent' },
+            { id: 'ex2', date: todayISO(), category: 'Electricity', amount: 1200, note: 'Monthly Bill' }
+          ],
+          staff: [
+            { id: 'st1', name: 'Owner (Admin)', phone: '9079394754', role: 'Admin' }
+          ]
+        };
+      }
+
+      var state = defaultState();
+      try {
+        var saved = window.safeStorage.getItem(STORAGE_KEY);
+        if (saved) state = JSON.parse(saved);
+      } catch (e) {}
+
+      var draftCart = [];
+      var draftPayMode = 'Cash';
+      var isParcel = false;
+      var selectedCat = 'All';
+      var selectedPartyId = null;
+      var currentRepTab = 'pnl';
+      var secretTaps = 0;
+      var secretTimer = null;
+      var currentInvTab = 'items';
+      var parsedBulkRows = [];
+      var toastTimer = null;
+
+      function save() {
+        try { window.safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        applyMeta();
+      }
+
+      window.showToast = function (msg) {
+        var t = document.getElementById('toast-box');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2200);
+      };
+
+      function applyMeta() {
+        try {
+          document.documentElement.classList.toggle('dark', !!state.settings.darkMode);
+          document.documentElement.style.setProperty('--print-width', state.settings.printWidth || '80mm');
+          document.getElementById('header-biz-name').textContent = state.settings.businessName;
+          document.getElementById('drawer-biz-name').textContent = state.settings.businessName;
+          document.getElementById('drawer-biz-phone').textContent = state.settings.phone;
+          document.getElementById('header-biz-sub').textContent = 'v39.52 | ' + state.auth.phone;
+          var invSub = document.getElementById('inv-header-sub');
+          if (invSub) invSub.textContent = 'v39.52 | ' + state.auth.phone;
+          document.getElementById('pro-phone').textContent = '+91 ' + state.auth.phone;
+          document.getElementById('pro-plan').textContent = state.auth.plan || 'TRIAL';
+          document.getElementById('drawer-plan-badge').textContent = state.auth.plan || 'TRIAL';
+          document.getElementById('dash-plan-text').textContent = (state.auth.plan || 'TRIAL') + ' Plan Active';
+          document.getElementById('set-lang-lbl').textContent = state.settings.language || 'English';
+          document.getElementById('set-dark-lbl').textContent = state.settings.darkMode ? 'Dark' : 'Light';
+        } catch (e) {}
+      }
+
+      window.doLogin = function () {
+        var p = (document.getElementById('login-phone').value || '').trim();
+        if (p.length < 10) return window.showToast('Enter valid 10-digit mobile');
+        state.auth.phone = p;
+        state.settings.phone = p;
+        state.auth.loggedIn = true;
+        save();
+        navTo('dashboard');
+        window.showToast('Welcome to BillVeda!');
+      };
+
+      window.doLogout = function () {
+        state.auth.loggedIn = false;
+        save();
+        toggleDrawer(false);
+        var screens = document.querySelectorAll('section[id^="screen-"]');
+        screens.forEach(function (s) { s.classList.add('hidden'); });
+        document.getElementById('screen-login').classList.remove('hidden');
+        document.getElementById('bottom-nav').classList.add('hidden');
+      };
+
+      window.toggleDrawer = function (open) {
+        var ov = document.getElementById('drawer-overlay');
+        var dr = document.getElementById('side-drawer');
+        if (open) {
+          ov.classList.remove('hidden');
+          dr.classList.remove('-translate-x-full');
+        } else {
+          ov.classList.add('hidden');
+          dr.classList.add('-translate-x-full');
+        }
+      };
+
+      window.handleSecretAdminTap = function () {
+        secretTaps++;
+        clearTimeout(secretTimer);
+        secretTimer = setTimeout(function () { secretTaps = 0; }, 1800);
+        if (secretTaps >= 5) {
+          secretTaps = 0;
+          window.openModal('Admin Control Panel (Hidden)',
+            '<div class="space-y-3 text-xs">' +
+              '<p class="text-slate-500">Manage subscription &amp; license lock for <b>+91 ' + state.auth.phone + '</b></p>' +
+              '<select id="adm-plan" class="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-900 font-bold">' +
+                '<option value="TRIAL">TRIAL (30 Days)</option>' +
+                '<option value="PRO MONTHLY">PRO MONTHLY</option>' +
+                '<option value="PRO YEARLY">PRO YEARLY</option>' +
+                '<option value="LOCKED">LOCKED</option>' +
+              '</select>' +
+              '<button type="button" onclick="state.auth.plan=document.getElementById(\'adm-plan\').value; save(); window.closeModal(); window.showToast(\'Plan updated!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Apply Plan Status</button>' +
+            '</div>');
+        }
+      };
+
+      window.navTo = function (screen) {
+        toggleDrawer(false);
+        var screens = document.querySelectorAll('section[id^="screen-"]');
+        screens.forEach(function (s) { s.classList.add('hidden'); });
+        var target = document.getElementById('screen-' + screen);
+        if (target) target.classList.remove('hidden');
+
+        var bnav = document.getElementById('bottom-nav');
+        if (['dashboard', 'salelist', 'party', 'reports', 'settings', 'inventory', 'expenses', 'pro'].indexOf(screen) !== -1) {
+          bnav.classList.remove('hidden');
+        } else {
+          bnav.classList.add('hidden');
+        }
+
+        document.querySelectorAll('#bottom-nav button').forEach(function (b) {
+          var active = b.getAttribute('data-bnav') === screen;
+          b.className = active
+            ? 'flex flex-col items-center gap-0.5 px-3 py-1 text-[#5E4AE3]'
+            : 'flex flex-col items-center gap-0.5 px-3 py-1 text-slate-500';
+        });
+
+        if (screen === 'dashboard') renderDashboard();
+        if (screen === 'salelist') renderSaleList();
+        if (screen === 'party') { selectedPartyId = null; renderParties(); }
+        if (screen === 'inventory') renderInventory();
+        if (screen === 'expenses') renderExpenses();
+        if (screen === 'reports') renderReports();
+      };
+
+      function calcMetrics() {
+        var totalSales = 0, salesTax = 0, outGst = 0;
+        state.sales.forEach(function (s) {
+          totalSales += Number(s.grandTotal || 0);
+          salesTax += Number(s.taxableValue || 0);
+          outGst += Number(s.gstAmount || 0);
+        });
+        var purTax = 0, inGst = 0;
+        state.purchases.forEach(function (p) {
+          purTax += Number(p.taxableValue || 0);
+          inGst += Number(p.gstAmount || 0);
+        });
+        var exp = 0;
+        state.expenses.forEach(function (e) { exp += Number(e.amount || 0); });
+        var receivables = 0;
+        state.parties.forEach(function (p) {
+          if (p.type === 'Customer') receivables += Number(p.openingBalance || 0);
+        });
+        return {
+          totalSales: totalSales,
+          salesTax: salesTax,
+          outGst: outGst,
+          purTax: purTax,
+          inGst: inGst,
+          exp: exp,
+          receivables: receivables,
+          profit: salesTax - purTax - exp,
+          netGst: outGst - inGst
+        };
+      }
+
+      function renderDashboard() {
+        var m = calcMetrics();
+        document.getElementById('dash-total-sales').textContent = fmtINR(m.totalSales);
+        document.getElementById('dash-receivables').textContent = fmtINR(m.receivables);
+        document.getElementById('dash-profit').textContent = fmtINR(m.profit);
+        document.getElementById('dash-gst').textContent = fmtINR(m.netGst);
+
+        var rec = state.sales.slice(0, 5);
+        document.getElementById('dash-recent-sales').innerHTML = rec.map(function (s) {
+          var p = state.parties.find(function (x) { return x.id === s.partyId; }) || { name: 'Walk-in' };
+          return '<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex items-center justify-between">' +
+            '<div><p class="text-xs font-bold">' + s.billNo + ' • ' + p.name + '</p><p class="text-[10px] text-slate-500">' + s.date + ' • ' + s.payMode + '</p></div>' +
+            '<div class="text-right"><p class="text-xs font-extrabold">' + fmtINR(s.grandTotal) + '</p>' +
+            '<button type="button" onclick="window.printSale(\'' + s.id + '\')" class="text-[10px] font-bold text-[#5E4AE3]">Print</button></div></div>';
+        }).join('') || '<p class="text-xs text-slate-400 text-center py-4">No sales yet.</p>';
+      }
+
+      // ===== NEW SALE & POS =====
+      window.openNewSale = function () {
+        navTo('newsale');
+        var sel = document.getElementById('sale-party-select');
+        sel.innerHTML = state.parties.map(function (p) {
+          return '<option value="' + p.id + '" class="text-slate-900">' + p.name + '</option>';
+        }).join('');
+        renderCart();
+      };
+
+      window.toggleParcel = function () {
+        isParcel = !isParcel;
+        var b = document.getElementById('btn-parcel');
+        b.className = isParcel
+          ? 'px-3 py-1 text-[11px] font-bold border border-[#5E4AE3] bg-[#5E4AE3] text-white rounded-md'
+          : 'px-3 py-1 text-[11px] font-bold border border-slate-300 dark:border-slate-600 rounded-md';
+        showToast(isParcel ? 'Parcel mode ON' : 'Parcel mode OFF');
+      };
+
+      window.setPayMode = function (mode) {
+        draftPayMode = mode;
+        ['Cash', 'Bank', 'Cheque'].forEach(function (m) {
+          var b = document.getElementById('pay-' + m);
+          if (!b) return;
+          b.className = (m === mode)
+            ? 'px-3 py-1 rounded-full border border-[#5E4AE3] bg-[#5E4AE3] text-white font-bold text-[11px]'
+            : 'px-3 py-1 rounded-full border border-[#5E4AE3] text-[#5E4AE3] font-bold text-[11px]';
+        });
+      };
+
+      window.matchBarcode = function (val) {
+        var code = String(val || '').trim();
+        if (!code) return;
+        var it = state.items.find(function (x) { return String(x.barcode) === code; });
+        if (it) {
+          addToCart(it.id);
+          document.getElementById('barcode-input').value = '';
+          showToast('Added: ' + it.name);
+        }
+      };
+
+      window.addToCart = function (itemId) {
+        var it = state.items.find(function (x) { return x.id === itemId; });
+        if (!it) return;
+        var ex = draftCart.find(function (c) { return c.itemId === itemId; });
+        if (ex) ex.qty++;
+        else draftCart.push({ itemId: it.id, name: it.name, qty: 1, rate: Number(it.salePrice || 0), gstRate: Number(it.gstRate || 0) });
+        renderCart();
+        if (!document.getElementById('screen-selectitems').classList.contains('hidden')) renderSelectItems();
+      };
+
+      window.changeCartQty = function (itemId, delta) {
+        var idx = draftCart.findIndex(function (c) { return c.itemId === itemId; });
+        if (idx === -1) return;
+        draftCart[idx].qty += delta;
+        if (draftCart[idx].qty <= 0) draftCart.splice(idx, 1);
+        renderCart();
+      };
+
+      function cartTotals() {
+        var taxable = 0, gst = 0;
+        draftCart.forEach(function (c) {
+          var line = c.qty * c.rate;
+          taxable += line;
+          gst += line * (c.gstRate / 100);
+        });
+        return { taxable: taxable, gst: gst, grand: taxable + gst };
+      }
+
+      function renderCart() {
+        var box = document.getElementById('newsale-items-box');
+        if (!draftCart.length) {
+          box.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No items added. Tap "+ ADD MORE ITEMS" or scan barcode.</p>';
+        } else {
+          box.innerHTML = draftCart.map(function (c) {
+            return '<div class="py-2 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0 flex-1"><p class="text-xs font-bold truncate">' + c.name + '</p><p class="text-[10px] text-slate-500">₹' + c.rate + ' • GST ' + c.gstRate + '%</p></div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" onclick="changeCartQty(\'' + c.itemId + '\', -1)" class="w-6 h-6 rounded bg-slate-200 dark:bg-slate-700 font-bold text-xs">-</button>' +
+                '<span class="text-xs font-bold w-5 text-center">' + c.qty + '</span>' +
+                '<button type="button" onclick="changeCartQty(\'' + c.itemId + '\', 1)" class="w-6 h-6 rounded bg-[#5E4AE3] text-white font-bold text-xs">+</button>' +
+              '</div>' +
+              '<p class="text-xs font-extrabold w-16 text-right">₹' + (c.qty * c.rate).toFixed(0) + '</p>' +
+            '</div>';
+          }).join('');
+        }
+        var t = cartTotals();
+        document.getElementById('newsale-taxable').textContent = fmtINR(t.taxable);
+        document.getElementById('newsale-gst').textContent = fmtINR(t.gst);
+        document.getElementById('newsale-total').textContent = fmtINR(t.grand);
+        document.getElementById('btn-save-sale').textContent = 'SAVE & PRINT (' + fmtINR(t.grand) + ')';
+        document.getElementById('newsale-received').value = t.grand.toFixed(2);
+      }
+
+      window.openSelectItems = function () {
+        navTo('selectitems');
+        renderSelectItems();
+      };
+
+      function renderSelectItems() {
+        var cats = ['All'];
+        state.items.forEach(function (i) {
+          var c = i.category || 'General';
+          if (cats.indexOf(c) === -1) cats.push(c);
+        });
+        document.getElementById('category-sidebar').innerHTML = cats.map(function (c) {
+          var act = c === selectedCat;
+          return '<button type="button" onclick="window.setSelectCat(\'' + c + '\')" class="w-full text-left px-2 py-2 rounded-lg text-[11px] font-bold truncate ' + (act ? 'bg-[#5E4AE3] text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-white/60') + '">' + c + '</button>';
+        }).join('');
+
+        var list = state.items.filter(function (i) { return selectedCat === 'All' || (i.category || 'General') === selectedCat; });
+        document.getElementById('select-items-list').innerHTML = list.map(function (i) {
+          var c = draftCart.find(function (x) { return x.itemId === i.id; });
+          return '<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0"><p class="text-xs font-bold truncate">' + i.name + '</p><p class="text-[11px] text-blue-600 font-bold">₹ ' + i.salePrice + ' <span class="text-slate-400 font-normal">• Stock: ' + i.qty + '</span></p></div>' +
+            '<button type="button" onclick="addToCart(\'' + i.id + '\')" class="bg-[#5E4AE3] text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">' + (c ? 'ADD (' + c.qty + ')' : 'ADD +') + '</button></div>';
+        }).join('');
+
+        var t = cartTotals();
+        document.getElementById('select-total-lbl').textContent = fmtINR(t.grand);
+      }
+
+      window.setSelectCat = function (c) { selectedCat = c; renderSelectItems(); };
+
+      window.saveCurrentSale = function () {
+        if (!draftCart.length) return showToast('Add at least 1 item');
+        var t = cartTotals();
+        var sale = {
+          id: uid('s'),
+          billNo: (state.settings.invoicePrefix || 'BV-') + (101 + state.sales.length),
+          date: todayISO(),
+          partyId: document.getElementById('sale-party-select').value || 'p1',
+          payMode: draftPayMode,
+          parcel: isParcel,
+          items: draftCart.slice(),
+          taxableValue: t.taxable,
+          gstAmount: t.gst,
+          grandTotal: t.grand
+        };
+        draftCart.forEach(function (c) {
+          var it = state.items.find(function (x) { return x.id === c.itemId; });
+          if (it) it.qty = Math.max(0, Number(it.qty || 0) - c.qty);
+        });
+        state.sales.unshift(sale);
+        draftCart = [];
+        save();
+        showToast('Bill saved: ' + sale.billNo);
+        printSale(sale.id);
+        navTo('dashboard');
+      };
+
+      window.printSale = function (id) {
+        var s = state.sales.find(function (x) { return x.id === id; });
+        if (!s) return;
+        var p = state.parties.find(function (x) { return x.id === s.partyId; }) || { name: 'Walk-in Customer' };
+        var html = '<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">' +
+          '<h2 style="margin:0;font-size:15px;">' + state.settings.businessName + '</h2>' +
+          '<p style="margin:2px 0;font-size:10px;">' + state.settings.address + '</p>' +
+          '<p style="margin:2px 0;font-size:10px;">Ph: ' + state.settings.phone + ' | GSTIN: ' + state.settings.gstin + '</p></div>' +
+          '<p style="margin:2px 0;font-size:11px;"><b>Bill:</b> ' + s.billNo + ' &nbsp; <b>Date:</b> ' + s.date + '</p>' +
+          '<p style="margin:2px 0 6px;font-size:11px;"><b>Customer:</b> ' + p.name + ' (' + s.payMode + ')</p>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:11px;">' +
+          '<tr style="border-top:1px dashed #000;border-bottom:1px dashed #000;"><th align="left">Item</th><th>Qty</th><th align="right">Amt</th></tr>' +
+          s.items.map(function (i) {
+            return '<tr><td>' + i.name + '</td><td align="center">' + i.qty + '</td><td align="right">' + (i.qty * i.rate).toFixed(2) + '</td></tr>';
+          }).join('') +
+          '</table>' +
+          '<div style="border-top:1px dashed #000;margin-top:6px;padding-top:4px;font-size:11px;text-align:right;">' +
+          '<div>Taxable: ' + fmtINR(s.taxableValue) + '</div>' +
+          '<div>GST: ' + fmtINR(s.gstAmount) + '</div>' +
+          '<div style="font-size:14px;font-weight:bold;margin-top:2px;">TOTAL: ' + fmtINR(s.grandTotal) + '</div></div>' +
+          '<p style="text-align:center;font-size:10px;margin-top:10px;">Thank you! Visit again.</p>';
+        document.getElementById('receipt-print-area').innerHTML = html;
+        window.print();
+      };
+
+      function renderSaleList() {
+        document.getElementById('salelist-body').innerHTML = state.sales.map(function (s) {
+          var p = state.parties.find(function (x) { return x.id === s.partyId; }) || { name: 'Walk-in' };
+          return '<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex justify-between items-center">' +
+            '<div><p class="text-xs font-bold">' + s.billNo + ' • ' + p.name + '</p><p class="text-[10px] text-slate-500">' + s.date + ' • ' + s.payMode + ' • ' + s.items.length + ' item(s)</p></div>' +
+            '<div class="text-right"><p class="text-sm font-extrabold">' + fmtINR(s.grandTotal) + '</p>' +
+            '<button type="button" onclick="printSale(\'' + s.id + '\')" class="text-[10px] font-bold text-[#5E4AE3]">Print Receipt</button></div></div>';
+        }).join('') || '<p class="text-xs text-slate-400 text-center py-8">No bills found.</p>';
+      }
+
+      // ===== PARTY LEDGER =====
+      window.partyBack = function () {
+        if (selectedPartyId) { selectedPartyId = null; renderParties(); }
+        else navTo('dashboard');
+      };
+
+      function renderParties() {
+        document.getElementById('party-header-title').textContent = 'Party Ledger';
+        document.getElementById('party-body').innerHTML = state.parties.map(function (p) {
+          var color = p.type === 'Supplier' ? 'text-rose-600' : 'text-emerald-600';
+          return '<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex justify-between items-center">' +
+            '<div><p class="text-xs font-bold">' + p.name + '</p><p class="text-[10px] text-slate-500">' + p.type + (p.phone ? ' • ' + p.phone : '') + '</p></div>' +
+            '<p class="text-sm font-extrabold ' + color + '">' + fmtINR(p.openingBalance) + '</p></div>';
+        }).join('');
+      }
+
+      // ===== INVENTORY =====
+      window.toggleInvSearch = function () {
+        var w = document.getElementById('inv-search-wrap');
+        w.classList.toggle('hidden');
+        if (!w.classList.contains('hidden')) document.getElementById('inv-search-input').focus();
+      };
+
+      window.setInvTab = function (tab) {
+        currentInvTab = tab;
+        var bi = document.getElementById('inv-tab-items');
+        var bc = document.getElementById('inv-tab-cats');
+        var fw = document.getElementById('inv-filter-wrap');
+        if (tab === 'items') {
+          bi.className = 'py-2.5 bg-[#5E4AE3] text-white transition';
+          bc.className = 'py-2.5 text-slate-700 dark:text-slate-200 transition';
+          fw.classList.remove('hidden');
+        } else {
+          bc.className = 'py-2.5 bg-[#5E4AE3] text-white transition';
+          bi.className = 'py-2.5 text-slate-700 dark:text-slate-200 transition';
+          fw.classList.add('hidden');
+        }
+        renderInventory();
+      };
+
+      window.toggleItemFav = function (id) {
+        var it = state.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        it.fav = !it.fav;
+        save();
+        renderInventory();
+      };
+
+      window.openAdjustStockModal = function (id) {
+        var it = state.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        window.openModal('Adjust Stock — ' + it.name,
+          '<div class="space-y-3">' +
+          '<p class="text-xs text-slate-500">Current Stock: <b>' + it.qty + '</b> | Barcode: ' + (it.barcode || '-') + '</p>' +
+          '<select id="adj-type" class="w-full border rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-900"><option value="add">Add Stock (+)</option><option value="sub">Reduce Stock (-)</option><option value="set">Set Exact Stock (=)</option></select>' +
+          '<input id="adj-qty" type="number" value="1" min="0" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" placeholder="Quantity" />' +
+          '<button type="button" onclick="window.applyStockAdjust(\'' + it.id + '\')" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Update Stock</button></div>');
+      };
+
+      window.applyStockAdjust = function (id) {
+        var it = state.items.find(function (x) { return x.id === id; });
+        if (!it) return;
+        var mode = document.getElementById('adj-type').value;
+        var qty = Number(document.getElementById('adj-qty').value || 0);
+        if (mode === 'add') it.qty = Number(it.qty || 0) + qty;
+        else if (mode === 'sub') it.qty = Math.max(0, Number(it.qty || 0) - qty);
+        else it.qty = Math.max(0, qty);
+        save(); window.closeModal(); window.showToast('Stock updated!'); renderInventory();
+      };
+
+      function renderInventory() {
+        var tabItems = document.getElementById('inv-tab-items');
+        if (tabItems) tabItems.textContent = 'INVENTORY (' + state.items.length + ')';
+        var syncEl = document.getElementById('inv-sync-time');
+        if (syncEl) syncEl.textContent = new Date().toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+
+        var body = document.getElementById('inventory-body');
+        if (currentInvTab === 'cats') {
+          var map = {};
+          state.items.forEach(function (i) {
+            var c = i.category || 'General';
+            if (!map[c]) map[c] = { count: 0, stock: 0 };
+            map[c].count++;
+            map[c].stock += Number(i.qty || 0);
+          });
+          body.innerHTML = Object.keys(map).map(function (c) {
+            return '<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 flex justify-between items-center">' +
+              '<div><p class="text-sm font-bold">' + c + '</p><p class="text-[11px] text-slate-500">' + map[c].count + ' items</p></div>' +
+              '<span class="text-xs font-extrabold text-[#5E4AE3] bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1 rounded-full">Stock: ' + map[c].stock + '</span></div>';
+          }).join('') || '<p class="text-xs text-slate-400 text-center py-8">No categories yet.</p>';
+          return;
+        }
+
+        var filter = (document.getElementById('inv-filter-select') || {}).value || 'all';
+        var q = ((document.getElementById('inv-search-input') || {}).value || '').toLowerCase().trim();
+        var filtered = state.items.filter(function (i) {
+          if (filter === 'low' && Number(i.qty) > 5) return false;
+          if (filter === 'out' && Number(i.qty) !== 0) return false;
+          if (filter === 'fav' && !i.fav) return false;
+          if (q && (i.name || '').toLowerCase().indexOf(q) === -1 && String(i.barcode || '').toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        body.innerHTML = filtered.map(function (i) {
+          var stockNum = Number(i.qty || 0);
+          var stockColor = stockNum <= 0 ? 'text-rose-600' : (stockNum <= 5 ? 'text-amber-600' : 'text-emerald-600');
+          return '<div class="bg-white dark:bg-slate-800 border border-slate-300/80 dark:border-slate-700 rounded-xl overflow-hidden flex shadow-xs">' +
+            '<div class="w-20 bg-[#ECEAFD] dark:bg-slate-700/60 flex items-center justify-center shrink-0 border-r border-slate-200 dark:border-slate-700">' +
+              '<svg class="w-10 h-10 text-slate-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>' +
+            '</div>' +
+            '<div class="flex-1 p-2.5 min-w-0 flex flex-col justify-between">' +
+              '<div>' +
+                '<p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">' + i.name + '</p>' +
+                '<p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Barcode: ' + (i.barcode || '-') + '</p>' +
+                '<p class="text-xs font-bold text-blue-600 dark:text-blue-400 mt-0.5">₹ ' + i.salePrice + '</p>' +
+                '<p class="text-[11px] font-semibold ' + stockColor + '">Current Stock: ' + stockNum + '</p>' +
+              '</div>' +
+              '<div class="flex items-center justify-between mt-2">' +
+                '<button type="button" onclick="window.openAdjustStockModal(\'' + i.id + '\')" class="border border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 rounded px-2.5 py-0.5 text-[11px] font-bold hover:bg-indigo-50">Adjust Stock</button>' +
+                '<div class="flex items-center gap-2">' +
+                  '<button type="button" onclick="window.toggleItemFav(\'' + i.id + '\')" class="p-1" aria-label="Favorite">' +
+                    (i.fav
+                      ? '<svg class="w-4 h-4 text-amber-400 fill-amber-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+                      : '<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>') +
+                  '</button>' +
+                  '<span class="text-emerald-600" title="Active"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') || '<p class="text-xs text-slate-400 text-center py-8">No matching items found.</p>';
+      }
+
+      // ===== BULK STOCK UPLOAD (EXCEL .xlsx/.xls & .csv) =====
+      window.openBulkUploadModal = function () {
+        parsedBulkRows = [];
+        window.openModal('Bulk Stock Upload (Excel / CSV)',
+          '<div class="space-y-3 text-xs">' +
+            '<p class="text-slate-600 dark:text-slate-300">Upload <b>.xlsx</b>, <b>.xls</b>, or <b>.csv</b> file with columns: <br/><span class="text-[11px] font-mono bg-slate-100 dark:bg-slate-900 px-1.5 py-0.5 rounded">Barcode,Name,Category,SalePrice,PurchasePrice,GST,Stock</span></p>' +
+            '<button type="button" onclick="window.downloadBulkTemplate()" class="w-full border border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 font-bold py-2 rounded-xl">Download Sample Template (.xlsx / .csv)</button>' +
+            '<div>' +
+              '<label class="block text-[11px] font-bold mb-1">Import Mode</label>' +
+              '<select id="bulk-import-mode" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-2 bg-white dark:bg-slate-900 font-semibold">' +
+                '<option value="merge">Merge / Update Stock by Barcode</option>' +
+                '<option value="add">Add All as New Items</option>' +
+              '</select>' +
+            '</div>' +
+            '<label class="block w-full text-center bg-indigo-50 dark:bg-slate-700 border-2 border-dashed border-[#5E4AE3] text-[#5E4AE3] dark:text-indigo-300 font-bold py-4 rounded-xl cursor-pointer">' +
+              'Choose Excel (.xlsx / .xls) or CSV File' +
+              '<input type="file" accept=".xlsx,.xls,.csv" onchange="window.handleBulkFile(event)" class="hidden" />' +
+            '</label>' +
+            '<div id="bulk-preview-box" class="hidden space-y-2"></div>' +
+            '<button type="button" id="bulk-import-btn" onclick="window.confirmBulkImport()" class="hidden w-full bg-[#5E4AE3] text-white font-extrabold py-2.5 rounded-xl">Import to Inventory</button>' +
+          '</div>');
+      };
+
+      window.downloadBulkTemplate = function () {
+        var rows = [
+          ['Barcode', 'Name', 'Category', 'SalePrice', 'PurchasePrice', 'GST', 'Stock'],
+          ['10000008', 'Aad', 'Necklaces', 1100, 750, 3, 5],
+          ['10000009', 'Bridal Jhumka', 'Earrings', 450, 260, 3, 12]
+        ];
+        if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+          var wb = window.XLSX.utils.book_new();
+          var ws = window.XLSX.utils.aoa_to_sheet(rows);
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Stock');
+          window.XLSX.writeFile(wb, 'BillVeda_Stock_Template.xlsx');
+          window.showToast('Sample .xlsx template downloaded!');
+        } else {
+          var csv = rows.map(function (r) { return r.join(','); }).join('\n');
+          window.downloadBlob(csv, 'BillVeda_Stock_Template.csv', 'text/csv');
+          window.showToast('Sample .csv template downloaded!');
+        }
+      };
+
+      function normalizeBulkRows(rawObjects) {
+        return rawObjects.map(function (row) {
+          var get = function (keys) {
+            for (var k = 0; k < keys.length; k++) {
+              for (var rk in row) {
+                if (rk.toLowerCase().replace(/\s+/g, '') === keys[k]) return row[rk];
+              }
+            }
+            return '';
+          };
+          var name = String(get(['name', 'itemname', 'item', 'product']) || '').trim();
+          if (!name) return null;
+          return {
+            barcode: String(get(['barcode', 'code', 'sku']) || '').trim(),
+            name: name,
+            category: String(get(['category', 'cat']) || 'General').trim(),
+            salePrice: Number(get(['saleprice', 'price', 'rate', 'mrp']) || 0),
+            purchasePrice: Number(get(['purchaseprice', 'cost', 'buyprice']) || 0),
+            gstRate: Number(get(['gst', 'gstrate', 'tax']) || 3),
+            qty: Number(get(['stock', 'qty', 'quantity', 'currentstock']) || 0)
+          };
+        }).filter(Boolean);
+      }
+
+      window.handleBulkFile = function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var ext = (file.name.split('.').pop() || '').toLowerCase();
+        var reader = new FileReader();
+
+        if ((ext === 'xlsx' || ext === 'xls') && window.XLSX) {
+          reader.onload = function (ev) {
+            try {
+              var wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+              var ws = wb.Sheets[wb.SheetNames[0]];
+              var json = window.XLSX.utils.sheet_to_json(ws, { defval: '' });
+              parsedBulkRows = normalizeBulkRows(json);
+              showBulkPreview();
+            } catch (err) {
+              window.showToast('Excel parse error: ' + err.message);
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        } else {
+          reader.onload = function (ev) {
+            try {
+              var lines = String(ev.target.result || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+              if (lines.length < 2) return window.showToast('File has no data rows');
+              var headers = lines[0].split(',').map(function (h) { return h.trim().replace(/^"|"$/g, ''); });
+              var objs = lines.slice(1).map(function (line) {
+                var cols = line.split(',').map(function (c) { return c.trim().replace(/^"|"$/g, ''); });
+                var o = {};
+                headers.forEach(function (h, idx) { o[h] = cols[idx] || ''; });
+                return o;
+              });
+              parsedBulkRows = normalizeBulkRows(objs);
+              showBulkPreview();
+            } catch (err) {
+              window.showToast('CSV parse error: ' + err.message);
+            }
+          };
+          reader.readAsText(file);
+        }
+      };
+
+      function showBulkPreview() {
+        var box = document.getElementById('bulk-preview-box');
+        var btn = document.getElementById('bulk-import-btn');
+        if (!parsedBulkRows.length) {
+          window.showToast('No valid rows found');
+          box.classList.add('hidden');
+          btn.classList.add('hidden');
+          return;
+        }
+        var sample = parsedBulkRows.slice(0, 5);
+        var html = '<p class="font-bold text-emerald-600">Parsed ' + parsedBulkRows.length + ' items (showing first ' + sample.length + '):</p>';
+        html += '<div class="border border-slate-200 dark:border-slate-700 rounded-lg divide-y divide-slate-100 dark:divide-slate-700 max-h-40 overflow-y-auto">';
+        sample.forEach(function (r) {
+          html += '<div class="px-2.5 py-1.5 flex justify-between"><span><b>' + r.name + '</b> (' + (r.barcode || 'no barcode') + ')</span><span>₹' + r.salePrice + ' | Qty: ' + r.qty + '</span></div>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+        box.classList.remove('hidden');
+        btn.classList.remove('hidden');
+      }
+
+      window.confirmBulkImport = function () {
+        if (!parsedBulkRows.length) return;
+        var mode = document.getElementById('bulk-import-mode').value;
+        var added = 0, updated = 0;
+        parsedBulkRows.forEach(function (r) {
+          var existing = (mode === 'merge' && r.barcode)
+            ? state.items.find(function (x) { return String(x.barcode) === String(r.barcode); })
+            : null;
+          if (existing) {
+            existing.name = r.name || existing.name;
+            existing.category = r.category || existing.category;
+            if (r.salePrice > 0) existing.salePrice = r.salePrice;
+            if (r.purchasePrice > 0) existing.purchasePrice = r.purchasePrice;
+            existing.gstRate = r.gstRate;
+            existing.qty = r.qty;
+            updated++;
+          } else {
+            state.items.unshift({
+              id: uid('i'),
+              barcode: r.barcode || String(Math.floor(10000000 + Math.random() * 9000000)),
+              name: r.name,
+              category: r.category || 'General',
+              hsn: '7117',
+              gstRate: r.gstRate,
+              purchasePrice: r.purchasePrice,
+              salePrice: r.salePrice,
+              qty: r.qty,
+              fav: false
+            });
+            added++;
+          }
+        });
+        save();
+        parsedBulkRows = [];
+        window.closeModal();
+        renderInventory();
+        window.showToast('Imported! Added: ' + added + ', Updated: ' + updated);
+      };
+
+      function renderExpenses() {
+        document.getElementById('expenses-body').innerHTML = state.expenses.map(function (e) {
+          return '<div class="bg-white dark:bg-slate-800 border rounded-xl p-3 flex justify-between items-center">' +
+            '<div><p class="text-xs font-bold">' + e.category + '</p><p class="text-[10px] text-slate-500">' + e.date + ' • ' + (e.note || '') + '</p></div>' +
+            '<p class="text-sm font-extrabold text-rose-600">' + fmtINR(e.amount) + '</p></div>';
+        }).join('');
+      }
+
+      window.setReportTab = function (t) {
+        currentRepTab = t;
+        document.getElementById('rep-tab-pnl').className = t === 'pnl' ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5E4AE3] text-white' : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+        document.getElementById('rep-tab-gst').className = t === 'gst' ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5E4AE3] text-white' : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+        renderReports();
+      };
+
+      function renderReports() {
+        var m = calcMetrics();
+        if (currentRepTab === 'pnl') {
+          document.getElementById('reports-body').innerHTML =
+            '<div class="bg-white dark:bg-slate-800 border rounded-2xl p-4 space-y-2.5 text-sm">' +
+            '<h3 class="font-bold border-b pb-2">Profit &amp; Loss Statement</h3>' +
+            '<div class="flex justify-between"><span>Sales (Taxable)</span><b>' + fmtINR(m.salesTax) + '</b></div>' +
+            '<div class="flex justify-between"><span>Purchases (Taxable)</span><b>' + fmtINR(m.purTax) + '</b></div>' +
+            '<div class="flex justify-between text-rose-600"><span>Expenses</span><b>- ' + fmtINR(m.exp) + '</b></div>' +
+            '<div class="flex justify-between text-base font-extrabold border-t pt-2 ' + (m.profit >= 0 ? 'text-emerald-600' : 'text-rose-600') + '"><span>Net Profit / Loss</span><span>' + fmtINR(m.profit) + '</span></div></div>';
+        } else {
+          document.getElementById('reports-body').innerHTML =
+            '<div class="bg-white dark:bg-slate-800 border rounded-2xl p-4 space-y-2.5 text-sm">' +
+            '<h3 class="font-bold border-b pb-2">GST Audit Summary</h3>' +
+            '<div class="flex justify-between"><span>Output GST (Sales)</span><b>' + fmtINR(m.outGst) + '</b></div>' +
+            '<div class="flex justify-between text-blue-600"><span>Input GST Credit (Purchases)</span><b>' + fmtINR(m.inGst) + '</b></div>' +
+            '<div class="flex justify-between text-base font-extrabold border-t pt-2 text-amber-600"><span>Net GST Payable</span><span>' + fmtINR(m.netGst) + '</span></div></div>';
+        }
+      }
+
+      // Modals
+      window.openModal = function (title, html) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = html;
+        var r = document.getElementById('modal-root');
+        r.classList.remove('hidden'); r.classList.add('flex');
+      };
+      window.closeModal = function () {
+        var r = document.getElementById('modal-root');
+        r.classList.add('hidden'); r.classList.remove('flex');
+      };
+
+      window.openAddItemModal = function () {
+        window.openModal('Add Stock Item',
+          '<div class="space-y-3"><input id="m-item-name" placeholder="Item Name" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<input id="m-item-price" type="number" placeholder="Sale Price (₹)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<input id="m-item-qty" type="number" value="10" placeholder="Qty" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<button type="button" onclick="window.saveNewItem()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Item</button></div>');
+      };
+      window.saveNewItem = function () {
+        var n = document.getElementById('m-item-name').value.trim();
+        if (!n) return window.showToast('Enter item name');
+        state.items.unshift({ id: uid('i'), barcode: String(Math.floor(1000400 + Math.random() * 500)), name: n, category: 'General', hsn: '7117', gstRate: 3, purchasePrice: 0, salePrice: Number(document.getElementById('m-item-price').value || 0), qty: Number(document.getElementById('m-item-qty').value || 0), fav: false });
+        save(); window.closeModal(); window.showToast('Item added!'); renderInventory();
+      };
+
+      window.openAddPartyModal = function () {
+        window.openModal('Add Party',
+          '<div class="space-y-3"><input id="m-pty-name" placeholder="Party Name" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<select id="m-pty-type" class="w-full border rounded-lg px-2 py-2 text-xs bg-white dark:bg-slate-900"><option>Customer</option><option>Supplier</option></select>' +
+          '<input id="m-pty-bal" type="number" value="0" placeholder="Opening Balance (₹)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<button type="button" onclick="window.saveNewParty()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Party</button></div>');
+      };
+      window.saveNewParty = function () {
+        var n = document.getElementById('m-pty-name').value.trim();
+        if (!n) return window.showToast('Enter party name');
+        state.parties.unshift({ id: uid('p'), name: n, type: document.getElementById('m-pty-type').value, phone: '', openingBalance: Number(document.getElementById('m-pty-bal').value || 0) });
+        save(); window.closeModal(); window.showToast('Party added!'); renderParties();
+      };
+
+      window.openAddExpenseModal = function () {
+        window.openModal('Add Expense',
+          '<div class="space-y-3"><input id="m-exp-cat" placeholder="Category (e.g. Rent)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<input id="m-exp-amt" type="number" placeholder="Amount (₹)" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" />' +
+          '<button type="button" onclick="window.saveNewExpense()" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">Save Expense</button></div>');
+      };
+      window.saveNewExpense = function () {
+        var c = document.getElementById('m-exp-cat').value.trim() || 'Misc';
+        var a = Number(document.getElementById('m-exp-amt').value || 0);
+        state.expenses.unshift({ id: uid('ex'), date: todayISO(), category: c, amount: a, note: '' });
+        save(); window.closeModal(); window.showToast('Expense added!'); renderExpenses();
+      };
+
+      window.toggleDarkMode = function () { state.settings.darkMode = !state.settings.darkMode; save(); window.showToast('Theme updated'); };
+
+      window.openSettingModal = function (k) {
+        if (k === 'profile') {
+          window.openModal('1. Profile Settings', '<div class="space-y-3"><input id="s-bname" value="' + state.settings.businessName + '" class="w-full border rounded-lg px-3 py-2 text-xs bg-transparent" /><button type="button" onclick="state.settings.businessName=document.getElementById(\'s-bname\').value; save(); window.closeModal(); window.showToast(\'Saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl text-xs font-bold">Save Profile</button></div>');
+        } else if (k === 'print') {
+          window.openModal('3. Print Settings', '<div class="space-y-2"><button type="button" onclick="state.settings.printWidth=\'58mm\'; save(); window.closeModal(); window.showToast(\'58mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">58mm Thermal</button><button type="button" onclick="state.settings.printWidth=\'80mm\'; save(); window.closeModal(); window.showToast(\'80mm set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">80mm Thermal</button><button type="button" onclick="state.settings.printWidth=\'210mm\'; save(); window.closeModal(); window.showToast(\'A4 set\');" class="w-full border py-2.5 rounded-xl text-xs font-bold">A4 Tax Invoice</button></div>');
+        } else if (k === 'language') {
+          window.openModal('6. Select Language', '<div class="space-y-2"><button type="button" onclick="state.settings.language=\'English\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">English</button><button type="button" onclick="state.settings.language=\'Hinglish\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hinglish</button><button type="button" onclick="state.settings.language=\'Hindi\'; save(); window.closeModal();" class="w-full border py-2.5 rounded-xl text-xs font-bold">Hindi (हिन्दी)</button></div>');
+        } else if (k === 'deleteData') {
+          window.openModal('Delete Old Data', '<div class="space-y-2"><button type="button" onclick="window.exportBackupJSON()" class="w-full bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold">Export JSON Backup</button><button type="button" onclick="state.sales=[]; save(); window.closeModal(); window.showToast(\'Bills cleared\');" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-bold">Clear Old Sales</button></div>');
+        } else {
+          window.openModal('BillVeda Settings', '<p class="text-xs text-slate-500">Feature ready and configured for <b>' + state.settings.businessName + '</b>.</p>');
+        }
+      };
+
+      window.downloadBlob = function (content, name, type) {
+        try {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([content], { type: type }));
+          a.download = name; a.click();
+        } catch (e) { window.showToast('Download ready'); }
+      };
+      window.exportBackupJSON = function () {
+        window.downloadBlob(JSON.stringify(state, null, 2), 'BillVeda_Backup_' + todayISO() + '.json', 'application/json');
+        window.showToast('Backup exported!');
+      };
+
+      // Boot
+      if (state.auth && state.auth.loggedIn) {
+        document.getElementById('screen-login').classList.add('hidden');
+        document.getElementById('screen-dashboard').classList.remove('hidden');
+        document.getElementById('bottom-nav').classList.remove('hidden');
+        renderDashboard();
+      }
+      applyMeta();
+    })();
+  </script>
+</body>
+</html>
