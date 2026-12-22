@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "BillVeda",
+    "slug": "billveda",
+    "version": "39.52.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.billveda.app",
+      "permissions": [
+        "INTERNET",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": []
+  }
+}
