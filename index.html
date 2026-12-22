@@ -218,9 +218,11 @@
         </div>
       </div>
       <div class="flex-1 overflow-y-auto p-3 space-y-3">
-        <div class="flex gap-2">
-          <input type="text" id="barcode-input" oninput="matchBarcode(this.value)" placeholder="Barcode Scanner (e.g. 1000348)" class="flex-1 border-b-2 border-[#5E4AE3] bg-transparent py-1.5 text-sm font-medium focus:outline-none" />
-          <button type="button" onclick="matchBarcode('1000348')" class="bg-slate-200 dark:bg-slate-700 text-[11px] font-bold px-2.5 rounded-lg">Demo</button>
+        <!-- Professional Barcode Scanner Bar -->
+        <div class="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-1.5 shadow-xs">
+          <svg class="w-5 h-5 text-[#5E4AE3] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="14" y1="8" x2="14" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
+          <input type="text" id="barcode-input" oninput="matchBarcode(this.value)" placeholder="Scan or enter barcode number" class="flex-1 bg-transparent py-1 text-sm font-medium focus:outline-none" />
+          <button type="button" onclick="window.openBarcodeScanModal()" class="bg-[#5E4AE3] text-white text-[11px] font-bold px-3 py-1.5 rounded-lg active:scale-95 transition">Scan</button>
         </div>
         <button type="button" onclick="openSelectItems()" class="w-full bg-[#0A8A0A] text-white font-bold text-xs py-2.5 rounded-lg shadow-sm">+ ADD MORE ITEMS</button>
         <div id="newsale-items-box" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[150px] p-2 divide-y divide-slate-100 dark:divide-slate-700"></div>
@@ -417,7 +419,7 @@
             <button type="button" onclick="openSettingModal('billing')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>2. Billing Settings</span><span class="text-slate-400">&rsaquo;</span></button>
             <button type="button" onclick="openSettingModal('print')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>3. Print Settings</span><span class="text-slate-400">&rsaquo;</span></button>
             <button type="button" onclick="openSettingModal('loyalty')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>4. Loyalty Discount Settings</span><span class="text-slate-400">&rsaquo;</span></button>
-            <button type="button" onclick="openSettingModal('staff')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>5. Staff Settings</span><span class="text-slate-400">&rsaquo;</span></button>
+            <button type="button" onclick="openSettingModal('staff')" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-left"><span>5. Staff Settings (Max 2)</span><span class="text-slate-400">&rsaquo;</span></button>
           </div>
         </div>
         <div>
@@ -548,7 +550,7 @@
             { id: 'ex2', date: todayISO(), category: 'Electricity', amount: 1200, note: 'Monthly Bill' }
           ],
           staff: [
-            { id: 'st1', name: 'Owner (Admin)', phone: '9079394754', role: 'Admin' }
+            { id: 'st1', name: 'Owner (Admin)', phone: '9079394754', role: 'Admin', canSell: true }
           ]
         };
       }
@@ -558,6 +560,7 @@
         var saved = window.safeStorage.getItem(STORAGE_KEY);
         if (saved) state = JSON.parse(saved);
       } catch (e) {}
+      if (!Array.isArray(state.staff)) state.staff = [{ id: 'st1', name: 'Owner (Admin)', phone: state.settings.phone, role: 'Admin', canSell: true }];
 
       var draftCart = [];
       var draftPayMode = 'Cash';
@@ -636,24 +639,80 @@
         }
       };
 
+      window.openBarcodeScanModal = function () {
+        window.openModal('Barcode Scanner',
+          '<div class="space-y-3 text-xs">' +
+            '<div class="bg-slate-900 text-white rounded-xl p-6 text-center space-y-2 border-2 border-[#5E4AE3]">' +
+              '<div class="w-40 h-20 mx-auto border-2 border-emerald-400 rounded-lg flex items-center justify-center relative">' +
+                '<div class="w-full h-0.5 bg-rose-500 animate-pulse"></div>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-300">Enter barcode number or use Bluetooth/USB scanner</p>' +
+            '</div>' +
+            '<input id="modal-barcode-val" type="text" placeholder="Type barcode (e.g. 1000348)" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm font-bold bg-transparent" />' +
+            '<button type="button" onclick="var v=document.getElementById(\'modal-barcode-val\').value.trim(); if(!v) return window.showToast(\'Enter barcode\'); window.matchBarcode(v); window.closeModal();" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Add Item to Bill</button>' +
+          '</div>');
+      };
+
       window.handleSecretAdminTap = function () {
         secretTaps++;
         clearTimeout(secretTimer);
         secretTimer = setTimeout(function () { secretTaps = 0; }, 1800);
         if (secretTaps >= 5) {
           secretTaps = 0;
-          window.openModal('Admin Control Panel (Hidden)',
+          window.openModal('Admin Login',
             '<div class="space-y-3 text-xs">' +
-              '<p class="text-slate-500">Manage subscription &amp; license lock for <b>+91 ' + state.auth.phone + '</b></p>' +
-              '<select id="adm-plan" class="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-900 font-bold">' +
-                '<option value="TRIAL">TRIAL (30 Days)</option>' +
-                '<option value="PRO MONTHLY">PRO MONTHLY</option>' +
-                '<option value="PRO YEARLY">PRO YEARLY</option>' +
-                '<option value="LOCKED">LOCKED</option>' +
-              '</select>' +
-              '<button type="button" onclick="state.auth.plan=document.getElementById(\'adm-plan\').value; save(); window.closeModal(); window.showToast(\'Plan updated!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Apply Plan Status</button>' +
+              '<p class="text-slate-500">Enter Admin PIN to access control panel</p>' +
+              '<input id="adm-pin" type="password" maxlength="6" placeholder="Enter PIN (Default: 1234)" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm font-bold bg-transparent text-center tracking-widest" />' +
+              '<button type="button" onclick="window.verifyAdminPin()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Login as Admin</button>' +
             '</div>');
         }
+      };
+
+      window.verifyAdminPin = function () {
+        var pin = (document.getElementById('adm-pin').value || '').trim();
+        if (pin !== '1234') return window.showToast('Invalid Admin PIN');
+        if (!Array.isArray(state.staff)) state.staff = [{ id: 'st1', name: 'Owner (Admin)', phone: state.settings.phone, role: 'Admin', canSell: true }];
+        var staffCount = state.staff.filter(function (st) { return st.role !== 'Admin'; }).length;
+        window.openModal('Admin Control Panel',
+          '<div class="space-y-3 text-xs">' +
+            '<div class="p-2.5 rounded-lg bg-indigo-50 dark:bg-slate-900 border border-indigo-200 dark:border-slate-700">' +
+              '<p class="font-bold text-[#5E4AE3]">Logged in as Admin</p>' +
+              '<p class="text-slate-500 mt-0.5">Active User: <b>+91 ' + state.auth.phone + '</b></p>' +
+              '<p class="text-slate-500">Total Staff Added: <b>' + staffCount + ' / 2</b></p>' +
+            '</div>' +
+            '<div><label class="font-bold block mb-1">Subscription Plan</label>' +
+            '<select id="adm-plan" class="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-900 font-bold">' +
+              '<option value="TRIAL"' + (state.auth.plan === 'TRIAL' ? ' selected' : '') + '>TRIAL (30 Days)</option>' +
+              '<option value="PRO MONTHLY"' + (state.auth.plan === 'PRO MONTHLY' ? ' selected' : '') + '>PRO MONTHLY</option>' +
+              '<option value="PRO YEARLY"' + (state.auth.plan === 'PRO YEARLY' ? ' selected' : '') + '>PRO YEARLY</option>' +
+              '<option value="LOCKED"' + (state.auth.plan === 'LOCKED' ? ' selected' : '') + '>LOCKED</option>' +
+            '</select></div>' +
+            '<button type="button" onclick="state.auth.plan=document.getElementById(\'adm-plan\').value; save(); window.closeModal(); window.showToast(\'Plan updated!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Apply Plan Status</button>' +
+          '</div>');
+      };
+
+      window.addStaffMember = function () {
+        if (!Array.isArray(state.staff)) state.staff = [{ id: 'st1', name: 'Owner (Admin)', phone: state.settings.phone, role: 'Admin', canSell: true }];
+        var nonAdminCount = state.staff.filter(function (st) { return st.role !== 'Admin'; }).length;
+        if (nonAdminCount >= 2) return window.showToast('Max 2 staff members allowed');
+        var n = (document.getElementById('st-name').value || '').trim();
+        var p = (document.getElementById('st-phone').value || '').trim();
+        var canSell = !!document.getElementById('st-cansell').checked;
+        if (!n) return window.showToast('Enter staff name');
+        if (p.length < 10) return window.showToast('Enter valid 10-digit mobile');
+        state.staff.push({ id: uid('st'), name: n, phone: p, role: 'Staff', canSell: canSell });
+        save();
+        window.openSettingModal('staff');
+        window.showToast('Staff added successfully!');
+      };
+
+      window.removeStaffMember = function (idx) {
+        if (!Array.isArray(state.staff) || !state.staff[idx]) return;
+        if (state.staff[idx].role === 'Admin') return;
+        state.staff.splice(idx, 1);
+        save();
+        window.openSettingModal('staff');
+        window.showToast('Staff removed');
       };
 
       window.navTo = function (screen) {
@@ -1357,15 +1416,32 @@
               '<button type="button" onclick="state.settings.loyaltyPct=Number(document.getElementById(\'s-loy-pct\').value||0); state.settings.loyaltyMin=Number(document.getElementById(\'s-loy-min\').value||0); save(); window.closeModal(); window.showToast(\'Loyalty settings saved!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">Save Discount Rule</button>' +
             '</div>');
         } else if (k === 'staff') {
-          var listHtml = (state.staff || []).map(function (st) {
-            return '<div class="flex justify-between items-center border-b py-1.5"><span><b>' + st.name + '</b> (' + st.role + ')</span><span class="text-slate-500">' + st.phone + '</span></div>';
+          if (!Array.isArray(state.staff)) state.staff = [{ id: 'st1', name: 'Owner (Admin)', phone: state.settings.phone, role: 'Admin', canSell: true }];
+          var nonAdminCount = state.staff.filter(function (st) { return st.role !== 'Admin'; }).length;
+          var listHtml = state.staff.map(function (st, idx) {
+            var badge = st.canSell !== false ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold ml-1">Can Sell</span>' : '';
+            var delBtn = st.role !== 'Admin'
+              ? '<button type="button" onclick="window.removeStaffMember(' + idx + ')" class="text-rose-600 font-bold text-[11px] ml-2">Remove</button>'
+              : '';
+            return '<div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-700 py-2">' +
+              '<div><b>' + st.name + '</b> <span class="text-slate-500">(' + st.role + ')</span>' + badge + '<div class="text-[11px] text-slate-500">' + st.phone + '</div></div>' +
+              delBtn +
+            '</div>';
           }).join('');
-          window.openModal('5. Staff Settings',
+
+          var addFormHtml = nonAdminCount < 2
+            ? '<div class="space-y-2 pt-2">' +
+                '<input id="st-name" placeholder="Staff Name" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 bg-transparent" />' +
+                '<input id="st-phone" type="tel" maxlength="10" placeholder="10-digit Mobile Number" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 bg-transparent" />' +
+                '<label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" id="st-cansell" checked /> Selling / Billing Permission</label>' +
+                '<button type="button" onclick="window.addStaffMember()" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">+ Add Staff (' + nonAdminCount + '/2)</button>' +
+              '</div>'
+            : '<div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-300 text-amber-800 dark:text-amber-200 font-semibold">Limit Reached: Aap maximum 2 staff members add kar sakte hain. Naya add karne ke liye pehle ek remove karein.</div>';
+
+          window.openModal('5. Staff Settings (' + nonAdminCount + '/2)',
             '<div class="space-y-3 text-xs">' +
-              '<div class="max-h-32 overflow-y-auto">' + (listHtml || '<p class="text-slate-400">No staff added.</p>') + '</div>' +
-              '<input id="st-name" placeholder="Staff Name" class="w-full border rounded-lg px-3 py-2 bg-transparent" />' +
-              '<input id="st-phone" placeholder="Mobile Number" class="w-full border rounded-lg px-3 py-2 bg-transparent" />' +
-              '<button type="button" onclick="var n=document.getElementById(\'st-name\').value.trim(); var p=document.getElementById(\'st-phone\').value.trim(); if(!n) return window.showToast(\'Enter name\'); state.staff.push({id:uid(\'st\'),name:n,phone:p,role:\'Cashier\'}); save(); window.openSettingModal(\'staff\'); window.showToast(\'Staff added!\');" class="w-full bg-[#5E4AE3] text-white py-2.5 rounded-xl font-bold">+ Add Staff</button>' +
+              '<div class="max-h-40 overflow-y-auto">' + listHtml + '</div>' +
+              addFormHtml +
             '</div>');
         } else if (k === 'language') {
           window.openModal('6. Select Language',
