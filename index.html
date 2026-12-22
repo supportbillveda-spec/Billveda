@@ -208,7 +208,7 @@
           <button type="button" onclick="navTo('dashboard')" class="p-1 text-lg font-bold">&larr;</button>
           <h1 class="font-bold text-base">New Sale</h1>
         </div>
-        <select id="sale-party-select" class="text-[11px] font-bold bg-white/15 border border-white/30 rounded-lg px-2 py-1 text-white max-w-[140px]"></select>
+        <select id="sale-party-select" onchange="updatePartyPrevBalance()" class="text-[11px] font-bold bg-white/15 border border-white/30 rounded-lg px-2 py-1 text-white max-w-[140px]"></select>
       </header>
       <div class="bg-white dark:bg-slate-800 px-3 py-2 flex items-center justify-between border-b border-slate-200 dark:border-slate-700 shrink-0">
         <span class="text-[11px] font-bold text-slate-500">CGST + SGST</span>
@@ -235,6 +235,52 @@
         </div>
         <button type="button" onclick="openSelectItems()" class="w-full bg-[#0A8A0A] text-white font-bold text-xs py-2.5 rounded-lg shadow-sm">+ ADD MORE ITEMS</button>
         <div id="newsale-items-box" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[150px] p-2 divide-y divide-slate-100 dark:divide-slate-700"></div>
+
+        <!-- EZO-STYLE SUB TOTAL, DISCOUNT, SERVICE CHARGE & DETAILS -->
+        <div class="space-y-2.5 pt-1">
+          <div class="flex justify-between items-center px-1 text-sm font-extrabold">
+            <span>SUB TOTAL :</span>
+            <span id="newsale-subtotal">0</span>
+          </div>
+
+          <div class="relative bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 pt-3 pb-2">
+            <label class="absolute -top-2 left-2.5 bg-white dark:bg-slate-800 px-1 text-[10px] font-semibold text-slate-500">Cash Discount (%)</label>
+            <input type="number" step="any" id="newsale-disc-pct" oninput="onDiscountPctInput()" placeholder="Cash Discount (%)" class="w-full bg-transparent text-sm font-semibold focus:outline-none" />
+          </div>
+
+          <div class="relative bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 pt-3 pb-2">
+            <label class="absolute -top-2 left-2.5 bg-white dark:bg-slate-800 px-1 text-[10px] font-semibold text-slate-500">Cash Discount</label>
+            <input type="number" step="any" id="newsale-disc-amt" oninput="onDiscountAmtInput()" placeholder="Cash Discount" class="w-full bg-transparent text-sm font-semibold focus:outline-none" />
+          </div>
+
+          <div class="relative bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 pt-3 pb-2">
+            <label class="absolute -top-2 left-2.5 bg-white dark:bg-slate-800 px-1 text-[10px] font-semibold text-slate-500">Service Charge (%)</label>
+            <input type="number" step="any" id="newsale-svc-pct" value="0.0" oninput="onSvcPctInput()" class="w-full bg-transparent text-sm font-semibold focus:outline-none" />
+          </div>
+
+          <div class="relative bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 pt-3 pb-2">
+            <label class="absolute -top-2 left-2.5 bg-white dark:bg-slate-800 px-1 text-[10px] font-semibold text-slate-500">Service Charge</label>
+            <input type="number" step="any" id="newsale-svc-amt" value="0" oninput="onSvcAmtInput()" class="w-full bg-transparent text-sm font-semibold focus:outline-none" />
+          </div>
+
+          <div class="relative bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 pt-3 pb-2">
+            <label class="absolute -top-2 left-2.5 bg-white dark:bg-slate-800 px-1 text-[10px] font-semibold text-slate-500">Total Amount</label>
+            <input type="text" id="newsale-total-input" readonly value="0.0" class="w-full bg-transparent text-sm font-bold focus:outline-none" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 border border-dashed border-slate-400 dark:border-slate-600 rounded-lg px-3 py-2 bg-white dark:bg-slate-800">
+            <div>
+              <p class="text-[11px] font-bold text-slate-700 dark:text-slate-300">Party Previous Balance</p>
+              <p id="newsale-prev-bal" class="text-sm font-extrabold">0.0</p>
+            </div>
+            <input type="checkbox" id="newsale-prev-bal-chk" class="w-4 h-4 accent-[#5E4AE3]" checked />
+          </div>
+
+          <div class="relative bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5">
+            <input type="text" id="newsale-note" placeholder="Note" class="w-full bg-transparent text-sm focus:outline-none" />
+          </div>
+        </div>
+
         <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1">
           <div class="flex justify-between"><span>Taxable:</span><span id="newsale-taxable" class="font-semibold">₹ 0.00</span></div>
           <div class="flex justify-between"><span>GST:</span><span id="newsale-gst" class="font-semibold">₹ 0.00</span></div>
@@ -583,6 +629,9 @@
       var parsedBulkRows = [];
       var toastTimer = null;
 
+      var draftDiscAmt = 0;
+      var draftSvcAmt = 0;
+
       function save() {
         try { window.safeStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         applyMeta();
@@ -824,7 +873,51 @@
         sel.innerHTML = state.parties.map(function (p) {
           return '<option value="' + p.id + '" class="text-slate-900">' + p.name + '</option>';
         }).join('');
+        updatePartyPrevBalance();
         renderCart();
+      };
+
+      window.updatePartyPrevBalance = function () {
+        var pid = (document.getElementById('sale-party-select') || {}).value;
+        var p = state.parties.find(function (x) { return x.id === pid; });
+        var balEl = document.getElementById('newsale-prev-bal');
+        if (balEl) balEl.textContent = p ? Number(p.openingBalance || 0).toFixed(1) : '0.0';
+      };
+
+      window.onDiscountPctInput = function () {
+        var sub = cartSubTotal();
+        var pct = parseFloat((document.getElementById('newsale-disc-pct') || {}).value) || 0;
+        draftDiscAmt = sub > 0 ? (sub * pct / 100) : 0;
+        var amtEl = document.getElementById('newsale-disc-amt');
+        if (amtEl) amtEl.value = pct > 0 ? draftDiscAmt.toFixed(2) : '';
+        updateCartSummaryUI();
+      };
+
+      window.onDiscountAmtInput = function () {
+        var sub = cartSubTotal();
+        var amt = parseFloat((document.getElementById('newsale-disc-amt') || {}).value) || 0;
+        draftDiscAmt = amt;
+        var pctEl = document.getElementById('newsale-disc-pct');
+        if (pctEl) pctEl.value = (sub > 0 && amt > 0) ? ((amt / sub) * 100).toFixed(2) : '';
+        updateCartSummaryUI();
+      };
+
+      window.onSvcPctInput = function () {
+        var base = Math.max(0, cartSubTotal() - draftDiscAmt);
+        var pct = parseFloat((document.getElementById('newsale-svc-pct') || {}).value) || 0;
+        draftSvcAmt = base > 0 ? (base * pct / 100) : 0;
+        var amtEl = document.getElementById('newsale-svc-amt');
+        if (amtEl) amtEl.value = draftSvcAmt.toFixed(2);
+        updateCartSummaryUI();
+      };
+
+      window.onSvcAmtInput = function () {
+        var base = Math.max(0, cartSubTotal() - draftDiscAmt);
+        var amt = parseFloat((document.getElementById('newsale-svc-amt') || {}).value) || 0;
+        draftSvcAmt = amt;
+        var pctEl = document.getElementById('newsale-svc-pct');
+        if (pctEl) pctEl.value = base > 0 ? ((amt / base) * 100).toFixed(2) : '0.0';
+        updateCartSummaryUI();
       };
 
       window.toggleParcel = function () {
@@ -876,6 +969,12 @@
         renderCart();
       };
 
+      function cartSubTotal() {
+        var sub = 0;
+        draftCart.forEach(function (c) { sub += c.qty * c.rate; });
+        return sub;
+      }
+
       function cartTotals() {
         var taxable = 0, gst = 0;
         draftCart.forEach(function (c) {
@@ -883,7 +982,23 @@
           taxable += line;
           gst += line * (c.gstRate / 100);
         });
-        return { taxable: taxable, gst: gst, grand: taxable + gst };
+        var disc = Number(draftDiscAmt || 0);
+        var svc = Number(draftSvcAmt || 0);
+        var grand = Math.max(0, taxable + gst - disc + svc);
+        return { taxable: taxable, gst: gst, discount: disc, serviceCharge: svc, grand: grand };
+      }
+
+      function updateCartSummaryUI() {
+        var t = cartTotals();
+        var subEl = document.getElementById('newsale-subtotal');
+        if (subEl) subEl.textContent = t.taxable % 1 === 0 ? t.taxable : t.taxable.toFixed(2);
+        var totInput = document.getElementById('newsale-total-input');
+        if (totInput) totInput.value = t.grand.toFixed(1);
+        document.getElementById('newsale-taxable').textContent = fmtINR(t.taxable);
+        document.getElementById('newsale-gst').textContent = fmtINR(t.gst);
+        document.getElementById('newsale-total').textContent = fmtINR(t.grand);
+        document.getElementById('btn-save-sale').textContent = 'SAVE & PRINT (' + fmtINR(t.grand) + ')';
+        document.getElementById('newsale-received').value = t.grand.toFixed(2);
       }
 
       function renderCart() {
@@ -903,12 +1018,7 @@
             '</div>';
           }).join('');
         }
-        var t = cartTotals();
-        document.getElementById('newsale-taxable').textContent = fmtINR(t.taxable);
-        document.getElementById('newsale-gst').textContent = fmtINR(t.gst);
-        document.getElementById('newsale-total').textContent = fmtINR(t.grand);
-        document.getElementById('btn-save-sale').textContent = 'SAVE & PRINT (' + fmtINR(t.grand) + ')';
-        document.getElementById('newsale-received').value = t.grand.toFixed(2);
+        updateCartSummaryUI();
       }
 
       window.openSelectItems = function () {
@@ -946,6 +1056,7 @@
         var cName = (document.getElementById('cust-name').value || '').trim();
         var cPhone = (document.getElementById('cust-phone').value || '').trim();
         var cAddr = (document.getElementById('cust-addr').value || '').trim();
+        var note = (document.getElementById('newsale-note').value || '').trim();
         var partyId = document.getElementById('sale-party-select').value || 'p1';
 
         if (cName) {
@@ -972,6 +1083,9 @@
           items: draftCart.slice(),
           taxableValue: t.taxable,
           gstAmount: t.gst,
+          discount: t.discount,
+          serviceCharge: t.serviceCharge,
+          note: note,
           grandTotal: t.grand
         };
         draftCart.forEach(function (c) {
@@ -980,9 +1094,16 @@
         });
         state.sales.unshift(sale);
         draftCart = [];
+        draftDiscAmt = 0;
+        draftSvcAmt = 0;
         if (document.getElementById('cust-name')) document.getElementById('cust-name').value = '';
         if (document.getElementById('cust-phone')) document.getElementById('cust-phone').value = '';
         if (document.getElementById('cust-addr')) document.getElementById('cust-addr').value = '';
+        if (document.getElementById('newsale-disc-pct')) document.getElementById('newsale-disc-pct').value = '';
+        if (document.getElementById('newsale-disc-amt')) document.getElementById('newsale-disc-amt').value = '';
+        if (document.getElementById('newsale-svc-pct')) document.getElementById('newsale-svc-pct').value = '0.0';
+        if (document.getElementById('newsale-svc-amt')) document.getElementById('newsale-svc-amt').value = '0';
+        if (document.getElementById('newsale-note')) document.getElementById('newsale-note').value = '';
         save();
 
         window.openModal('Bill Saved Successfully!',
@@ -1014,7 +1135,10 @@
           '<div style="border-top:1px dashed #000;margin-top:6px;padding-top:4px;font-size:11px;text-align:right;">' +
           '<div>Taxable: ' + fmtINR(s.taxableValue) + '</div>' +
           '<div>GST: ' + fmtINR(s.gstAmount) + '</div>' +
+          (s.discount > 0 ? '<div>Cash Discount: -' + fmtINR(s.discount) + '</div>' : '') +
+          (s.serviceCharge > 0 ? '<div>Service Charge: +' + fmtINR(s.serviceCharge) + '</div>' : '') +
           '<div style="font-size:14px;font-weight:bold;margin-top:2px;">TOTAL: ' + fmtINR(s.grandTotal) + '</div></div>' +
+          (s.note ? '<p style="font-size:10px;margin-top:6px;"><b>Note:</b> ' + s.note + '</p>' : '') +
           '<p style="text-align:center;font-size:10px;margin-top:10px;">Thank you! Visit again.</p>';
         document.getElementById('receipt-print-area').innerHTML = html;
         window.print();
